@@ -25,7 +25,7 @@ NICE = {"SPX": "SpaceX", "CALT": "CALT (China)", "SAST": "SAST (China)", "FKA": 
         "MMCLS": "Martin Marietta", "MMA": "Martin Marietta", "OSC": "Orbital Sciences", "KHRU": "Khrunichev",
         "ILS": "ILS", "ADCOM": "US Air Force", "SAC": "US Air Force", "SEALAUNCH": "Sea Launch", "CECLES": "Europe (ELDO)"}
 COUNTRY = {"SU": "Soviet Union", "US": "United States", "F": "France", "J": "Japan", "CN": "China", "UK": "United Kingdom",
-           "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "D": "Germany"}
+           "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "NZ": "New Zealand", "D": "Germany"}
 ACTIVE_CODES = {"+", "P", "B", "S", "X"}   # CelesTrak: operational, partly, backup, spare, extended mission
 
 
@@ -70,10 +70,11 @@ def launches() -> dict:
     L = L[L.Launch_Date.notna() & L.Launch_Code.notna()].copy()
     L["dt"] = pd.to_datetime(L.Launch_Date.str[:11].str.replace(r"\s+", " ", regex=True), format="%Y %b %d", errors="coerce")
     L = L[L.dt.notna()]
-    orb = L[L.Launch_Code.str.startswith("O")].copy()
+    # Orbital and deep-space launches (GCAT O* and D* codes), as in McDowell's own launch stats.
+    orb = L[L.Launch_Code.str.match(r"^[OD]")].copy()
+    orb["ok"] = orb.Launch_Code.str.match(r"^[OD]S")
     la = orb.drop_duplicates("Launch_Tag").copy()
     la["yr"] = la.dt.dt.year
-    la["ok"] = la.Launch_Code.str.startswith("OS")
     la["g"] = [group(s, a) for s, a in zip(la.LVState.fillna(""), la.Agency.fillna(""))]
     last = la.dt.max()
     years = list(range(FIRST_YEAR, int(last.year) + 1))
@@ -99,7 +100,7 @@ def launches() -> dict:
     reuse = {str(int(y)): {"flights": int(len(g)), "reflown": int((g.b > 1).sum()),
                            "max_booster_flight": int(g.b.max()) if g.b.notna().any() else 0}
              for y, g in f9.groupby("yr") if y >= 2010}
-    pl = orb[orb.Type.fillna("").str.startswith("P")].copy()
+    pl = orb[orb.Type.fillna("").str.startswith("P") & orb.ok].copy()   # payloads that reached orbit
     pl["yr"] = pl.dt.dt.year
     payloads = pl.groupby("yr").size().reindex(years, fill_value=0)
     starlink = pl[pl.Name.fillna("").str.startswith("Starlink")].groupby("yr").size().reindex(years, fill_value=0)

@@ -120,7 +120,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="big num" id="activeN">{{ACTIVE}}</div>
     <h1>working satellites are circling Earth right now. <span data-claim="starlink-share">{{STARLINK_PHRASE}}</span></h1>
     <div class="sm dim" id="fresh">Orbits updated {{ORBITS_UPDATED}}. Positions calculated live in your browser.</div>
-    <p class="dim">Every dot is a real satellite, placed where its orbit puts it this second. Drag to spin the planet.</p>
+    <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet.</p>
     <div class="legend"><span><i style="background:#f2f5ff"></i>Starlink</span><span><i style="background:#7fe3ff"></i>OneWeb</span><span><i style="background:#ffb020"></i>Other low orbit</span><span><i style="background:#3ed6a8"></i>GPS and other navigation</span><span><i style="background:#ff5a8a"></i>Geostationary</span></div>
     <div class="ctl">
       <label class="sm dim" for="city">What's over</label>
@@ -161,11 +161,11 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div><div class="fig" id="payBox"><svg id="pay"></svg></div><div class="how">Satellites and other payloads launched per year. White is Starlink; blue is everything else. {{THROUGH_YEAR}} runs through {{THROUGH_DATE}}.</div></div>
   </div>
   <div class="plate reveal" id="inorbit">
-    <div><div class="big num">{{IO_X}}&times;</div><h2>as many satellites are in orbit now as at the end of 2019</h2><p class="dim">Jonathan McDowell's catalog counts {{IO_2019}} satellites in Earth orbit at the end of 2019, working or not. By {{THROUGH_DATE}} it was {{IO_NOW}}. Every year is counted from the same catalog, the same way.</p></div>
+    <div><div class="big num">{{IO_X}}&times;</div><h2>as many satellites are in orbit now as at the end of 2019</h2><p class="dim">Counting payloads in Jonathan McDowell's main satellite catalog (GCAT), working or not: {{IO_2019}} in Earth orbit at the end of 2019, {{IO_NOW}} by {{THROUGH_DATE}}. Every year is counted from the same catalog, the same way. His own published total, which adds his supplementary catalogs, runs higher.</p></div>
     <div><div class="fig" id="ioBox"><svg id="io"></svg></div><div class="how">Satellites and other payloads in Earth orbit at the end of each year, working or not (GCAT). Shaded bands are the same eras as the launch race.</div></div>
   </div>
   <div class="plate reveal" id="club">
-    <div><h2>Only {{N_COUNTRIES}} countries have put something in orbit on their own rocket</h2><p class="dim">The Soviet Union went first in 1957 and the United States followed in 1958. The newest members: {{RECENT_COUNTRIES}}.</p></div>
+    <div><h2>Only {{N_COUNTRIES}} countries have put something in orbit on their own rocket</h2><p class="dim">The Soviet Union went first in 1957 and the United States followed in 1958. The newest members: {{RECENT_COUNTRIES}}.</p><p class="dim sm">Counted by the rocket's home country. Launches on another country's rocket (Italy's San Marco on a US Scout) and joint European rockets (Ariane, Vega) don't count. South Korea's 2013 Naro-1 used a Russian first stage; its all-Korean Nuri followed in 2022.</p></div>
     <div><div class="club" id="clubBox"><svg id="clubSvg"></svg></div><div class="how">First successful orbital launch by each country's own rocket.</div></div>
   </div>
 </div></section>
