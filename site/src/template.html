@@ -64,6 +64,10 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#1d2945;color:var(--dim);white-space:nowrap}
 .tag.vis{background:#3a2412;color:var(--orange)}
 .clock{font-variant-numeric:tabular-nums}
+.glass{position:absolute;background:#0a0f1ccc;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}
+#nextL{top:8px;right:8px;text-align:right}#nextL .cd{font-size:26px;color:var(--cyan);font-variant-numeric:tabular-nums;line-height:1.2}
+#launchCap{left:8px;bottom:8px;max-width:min(360px,80%)}
+.linkbtn{background:none;border:0;color:var(--cyan);cursor:pointer;text-decoration:underline;padding:0 0 0 6px;min-height:0}
 
 /* race */
 #race{background:radial-gradient(1200px 600px at 70% 0%,#0d1730,var(--bg))}
@@ -108,8 +112,8 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true"><div><div class="y" id="iy">1957</div><div class="c" id="ic">One satellite.</div><div class="sm dim" style="margin-top:18px">Behind this: today's working satellites appear in the year they launched.</div></div><button class="btn" id="skip">Skip intro</button></div>
-<nav class="top"><b>{{SITE_NAME}}</b><div class="links"><a href="#hero">Overhead now</a><a href="#race">The launch race</a><a href="#reuse">Rockets that land</a><a href="#flood">Satellite flood</a><a href="#club">Who can reach orbit</a></div></nav>
+<div id="intro" aria-hidden="true"><div><div class="y" id="iy">1957</div><div class="c" id="ic">One satellite.</div><div class="c" id="icount" style="color:var(--cyan)"></div><div class="sm dim" style="margin-top:18px">Behind this: today's working satellites appear in the year they launched.</div></div><button class="btn" id="skip">Skip intro</button></div>
+<nav class="top"><b>{{SITE_NAME}}</b><div class="links"><a href="#hero">Overhead now</a><a href="#race">The launch race</a><a href="#reuse">Rockets that land</a><a href="#flood">Satellite flood</a><a href="#inorbit">In orbit</a><a href="#club">Who can reach orbit</a></div></nav>
 
 <section id="hero" class="band">
   <div>
@@ -125,7 +129,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="ctl"><span class="sm dim">Time</span><div class="seg" id="speed"><button aria-pressed="true" data-s="1">Live</button><button aria-pressed="false" data-s="120">2 min/s</button><button aria-pressed="false" data-s="1200">20 min/s</button></div><div class="seg" id="zoom"><button aria-pressed="true" data-z="leo">Low orbit</button><button aria-pressed="false" data-z="all">All orbits</button></div></div>
     <div id="over" aria-live="polite"></div>
   </div>
-  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas></div>
+  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="nextL" class="glass" hidden></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
 </section>
 
 <section id="race" class="band">
@@ -156,6 +160,10 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div><div class="big num">{{FLOOD_X}}&times;</div><h2>as many satellites went up in {{LY}} as in 2019</h2><p class="dim">{{PAY_2019}} payloads reached orbit in 2019. In {{LY}} it was {{PAY_LY}}, and {{SL_LY}} of them were Starlink.</p></div>
     <div><div class="fig" id="payBox"><svg id="pay"></svg></div><div class="how">Satellites and other payloads launched per year. White is Starlink; blue is everything else. {{THROUGH_YEAR}} runs through {{THROUGH_DATE}}.</div></div>
   </div>
+  <div class="plate reveal" id="inorbit">
+    <div><div class="big num">{{IO_X}}&times;</div><h2>as many satellites are in orbit now as at the end of 2019</h2><p class="dim">Jonathan McDowell's catalog counts {{IO_2019}} satellites in Earth orbit at the end of 2019, working or not. By {{THROUGH_DATE}} it was {{IO_NOW}}. Every year is counted from the same catalog, the same way.</p></div>
+    <div><div class="fig" id="ioBox"><svg id="io"></svg></div><div class="how">Satellites and other payloads in Earth orbit at the end of each year, working or not (GCAT). Shaded bands are the same eras as the launch race.</div></div>
+  </div>
   <div class="plate reveal" id="club">
     <div><h2>Only {{N_COUNTRIES}} countries have put something in orbit on their own rocket</h2><p class="dim">The Soviet Union went first in 1957 and the United States followed in 1958. The newest members: {{RECENT_COUNTRIES}}.</p></div>
     <div><div class="club" id="clubBox"><svg id="clubSvg"></svg></div><div class="how">First successful orbital launch by each country's own rocket.</div></div>
@@ -163,7 +171,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 </div></section>
 
 <section class="band src" id="about"><div class="wrap">
-  <p><b style="color:var(--ink)">How this works.</b> Launches and payloads come from GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0), through {{THROUGH_DATE}}. Satellites, orbits and the working-satellite count come from CelesTrak (celestrak.org); a satellite counts as working when CelesTrak marks it operational, partly operational, backup, spare or on an extended mission. The site refreshes itself every few hours with nobody at the controls. Every update is checked first: our orbit math against an independent live position of the ISS, launch counts against a second catalog's numbering, and every sentence on this page against the data behind it. If a check fails, the page keeps the last good data.</p>
+  <p><b style="color:var(--ink)">How this works.</b> Launches and payloads come from GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0), through {{THROUGH_DATE}}. Satellites, orbits and the working-satellite count come from CelesTrak (celestrak.org); the next-launch countdown comes from Launch Library 2 by The Space Devs (thespacedevs.com) and disappears if that data is more than 12 hours old; a satellite counts as working when CelesTrak marks it operational, partly operational, backup, spare or on an extended mission. The site refreshes itself every few hours with nobody at the controls. Every update is checked first: our orbit math against an independent live position of the ISS, launch counts against a second catalog's numbering, and every sentence on this page against the data behind it. If a check fails, the page keeps the last good data.</p>
   <p>The spinning globe moves satellites with a fast orbit model that stays within about 100 km of the standard SGP4 model over a few days; pass times use SGP4 itself. Pass times are predictions and can shift by a minute or so.</p>
   <p>A project by Kevin at <a href="https://secondorderdata.com">Second Order Data</a>. Spot something off? Email us at contact@secondorderdata.com. Data and code: <a href="https://github.com/bluevvindz/space-market-monitor">GitHub</a>. Built {{BUILT_AT}}.</p>
 </div></section>

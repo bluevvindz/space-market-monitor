@@ -107,13 +107,43 @@ def launches() -> dict:
     first = [{"code": r.LVState, "country": COUNTRY[r.LVState], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
              for r in first.itertuples() if r.LVState in COUNTRY]
     tot = pv.sum(axis=1)
+    cut = last - pd.Timedelta(days=30)
+    rec = la[la.dt > cut].sort_values("dt").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site").dropna(subset=["lon", "lat"])
+    recent = [{"date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type, "provider": provider_name(r.Agency, orgs),
+               "ok": bool(r.ok), "lon": round(float(r.lon), 2), "lat": round(float(r.lat), 2)} for r in rec.itertuples()]
     ok_by_year = la[la.ok].groupby("yr").size().reindex(years, fill_value=0)
     return {"through": last.strftime("%Y-%m-%d"), "groups": GROUPS, "years": years,
             "series": {g: [int(pv.loc[y].get(g, 0)) for y in years] for g in GROUPS},
             "totals": [int(tot[y]) for y in years], "successes": [int(ok_by_year[y]) for y in years],
             "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse,
             "payloads": [int(payloads[y]) for y in years], "starlink": [int(starlink[y]) for y in years],
-            "first": first, "total_attempts": int(tot.sum())}
+            "first": first, "total_attempts": int(tot.sum()), "recent": recent}
+
+
+def in_orbit() -> dict:
+    """Payloads in Earth orbit (working or not) at the end of each year, from GCAT alone, so every year
+    is counted the same way. An object counts from its launch date until its decay or end date."""
+    S = _read("gcat_satcat")
+    P = S[S.Type.fillna("").str.startswith("P") & (S.Primary == "Earth")].copy()
+
+    def day(col):
+        return pd.to_datetime(P[col].fillna("").str[:11].str.replace(r"\s+", " ", regex=True).str.replace("?", "", regex=False),
+                              format="%Y %b %d", errors="coerce")
+    ld, dd = day("LDate"), day("DDate")
+    gone_undated = P.DDate.fillna("-").ne("-") & dd.isna()   # ended, date unknown: leave out of every year
+    L = launches_through()
+    years = list(range(FIRST_YEAR, int(L[:4]) + 1))
+    out = []
+    for y in years:
+        t = min(pd.Timestamp(f"{y}-12-31"), pd.Timestamp(L))
+        out.append(int(((ld <= t) & (dd.isna() | (dd > t)) & ~gone_undated).sum()))
+    return {"years": years, "payloads_in_orbit": out, "through": L}
+
+
+def launches_through() -> str:
+    L = _read("gcat_launchlog")
+    d = pd.to_datetime(L.Launch_Date.fillna("").str[:11].str.replace(r"\s+", " ", regex=True), format="%Y %b %d", errors="coerce")
+    return d.max().strftime("%Y-%m-%d")
 
 
 def kind_of(name: str, mean_motion: float) -> int:
@@ -213,6 +243,15 @@ def great_circle_km(a1, o1, a2, o2) -> float:
     return 6371.0 * math.acos(max(-1.0, min(1.0, c)))
 
 
+def upcoming() -> list[dict]:
+    p = table_root("ll2_upcoming") / "data.parquet"
+    if not p.exists():
+        return []
+    df = pd.read_parquet(p)
+    return [{k: (None if pd.isna(v) else v) for k, v in r.items()} for r in df.to_dict("records")]
+
+
 def build() -> dict:
     sats = satellites()
-    return {"launches": launches(), "satellites": sats, "iss": iss_check(sats["elements"]), "built_at": utcnow().isoformat()}
+    return {"launches": launches(), "satellites": sats, "in_orbit": in_orbit(), "iss": iss_check(sats["elements"]), "upcoming": upcoming(),
+            "built_at": utcnow().isoformat()}

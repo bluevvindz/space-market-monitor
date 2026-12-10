@@ -6,7 +6,7 @@ import json
 from orbit.core import public_dir, utcnow
 
 ATTRIBUTION = ("Launches: GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. "
-               "Satellites and orbits: CelesTrak (celestrak.org).")
+               "Satellites and orbits: CelesTrak (celestrak.org). Upcoming launches: Launch Library 2 by The Space Devs.")
 
 
 def _write(name: str, obj) -> None:
@@ -19,9 +19,10 @@ def _write(name: str, obj) -> None:
 def export(result: dict) -> dict:
     S = dict(result["satellites"])
     elements = S.pop("elements")
-    _write("launches.json", result["launches"])
+    _write("launches.json", {**result["launches"], "in_orbit": result["in_orbit"]})
     _write("satellites.json", S)
     _write("elements.json", elements)
+    _write("upcoming.json", result.get("upcoming") or [])
     _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
                          "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"),
                          "attribution": ATTRIBUTION})

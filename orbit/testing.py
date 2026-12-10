@@ -133,8 +133,27 @@ def iss_now() -> str:
                        "timestamp": int(NOW.timestamp())})
 
 
+def gcat_satcat() -> str:
+    rows = ["#JCAT\tSatcat\tLaunch_Tag\tPiece\tType\tName\tPLName\tLDate\tParent\tSDate\tPrimary\tDDate\tStatus",
+            "# Updated 2026 Dec  8"]
+    k = 0
+    for y in range(1957, 2027):
+        n = 40 if y < 2019 else 1100 if y < 2026 else 400
+        for i in range(n):
+            k += 1
+            dead = y < 2015 and i % 3 == 0
+            dd = f"{y + 3} Jan  1" if dead else "-"
+            rows.append(f"S{k:05d}\t{k:05d}\t{y}-001\t{y}-001A\tP\tSat {k}\tSat\t{y} Mar  1\t-\t-\tEarth\t{dd}\t{'R' if dead else 'O'}")
+    while len(rows) < 52_000:
+        k += 1
+        rows.append(f"S{k:05d}\t{k:05d}\t1999-001\t1999-001B\tD\tDeb\tDeb\t1999 Mar  1\t-\t-\tEarth\t2000 Jan  1\tR")
+    return "\n".join(rows) + "\n"
+
+
 class FixtureHttp:
     def get(self, url: str, **kw) -> Resp:
+        if "cat/satcat.tsv" in url:
+            return Resp(gcat_satcat())
         if "launchlog.tsv" in url:
             return Resp(launchlog())
         if "orgs.tsv" in url:
@@ -145,6 +164,12 @@ class FixtureHttp:
             return Resp(satcat())
         if "gp.php" in url:
             return Resp(gp())
+        if "thespacedevs" in url:
+            net = (NOW + dt.timedelta(hours=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return Resp(json.dumps({"results": [{"name": "Falcon 9 Block 5 | Starlink Group 12-3", "net": net, "status": {"abbrev": "Go"},
+                "launch_service_provider": {"name": "SpaceX"}, "rocket": {"configuration": {"name": "Falcon 9"}},
+                "pad": {"name": "Space Launch Complex 40", "latitude": "28.5619", "longitude": "-80.5772",
+                        "location": {"name": "Cape Canaveral SFS, FL, USA"}}}]}))
         if "wheretheiss" in url:
             return Resp(iss_now())
         raise RuntimeError(f"no fixture for {url}")

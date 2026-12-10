@@ -1,4 +1,5 @@
-"""GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: the launch log, organizations and sites.
+"""GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: the launch log, organizations, sites and
+the catalog of every object (used for how many satellites are in orbit at the end of each year).
 
 Every file is the whole catalog, re-sent each time, so each table is replaced, not upserted.
 """
@@ -12,12 +13,13 @@ from orbit.core import SourceError, SourceResult, raw_dir, write_parquet
 
 BASE = "https://planet4589.org/space/gcat/tsv"
 FILES = {"gcat_launchlog": f"{BASE}/derived/launchlog.tsv", "gcat_orgs": f"{BASE}/tables/orgs.tsv",
-         "gcat_sites": f"{BASE}/tables/sites.tsv"}
+         "gcat_sites": f"{BASE}/tables/sites.tsv", "gcat_satcat": f"{BASE}/cat/satcat.tsv"}
 NEED = {"gcat_launchlog": {"Launch_Tag", "Launch_Date", "Type", "Name", "LV_Type", "Flight_ID", "Launch_Site",
                            "Agency", "LVState", "Launch_Code"},
         "gcat_orgs": {"Code", "StateCode", "Class", "ShortName"},
-        "gcat_sites": {"Site", "Longitude", "Latitude", "ShortName"}}
-MIN_ROWS = {"gcat_launchlog": 25_000, "gcat_orgs": 2_000, "gcat_sites": 300}
+        "gcat_sites": {"Site", "Longitude", "Latitude", "ShortName"},
+        "gcat_satcat": {"JCAT", "Type", "LDate", "DDate", "Primary", "Status"}}
+MIN_ROWS = {"gcat_launchlog": 25_000, "gcat_orgs": 2_000, "gcat_sites": 300, "gcat_satcat": 50_000}
 
 
 def parse(text: str) -> pd.DataFrame:

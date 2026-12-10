@@ -19,3 +19,9 @@ issnow:          # independent live ISS position, to check our orbit math every 
   cadence_hours: 0
   stale_after_hours: 48
   critical: false
+
+ll2:             # Launch Library 2 (The Space Devs): upcoming launches for the countdown
+  enabled: true
+  cadence_hours: 2.5         # free tier allows 15 calls an hour; we make one per run
+  stale_after_hours: 24
+  critical: false

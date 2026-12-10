@@ -40,6 +40,8 @@ export function values(d) {
     REUSE_FLIGHTS: fmt(r.flights), MAX_BOOSTER: String(maxB),
     FLOOD_X: String(Math.floor(L.payloads[i(LY)] / L.payloads[i(2019)] * 10) / 10).replace(/\.0$/, ''),
     PAY_2019: fmt(L.payloads[i(2019)]), PAY_LY: fmt(L.payloads[i(LY)]), SL_LY: fmt(L.starlink[i(LY)]),
+    IO_2019: fmt(L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)]), IO_NOW: fmt(L.in_orbit.payloads_in_orbit.at(-1)),
+    IO_X: String(Math.floor(L.in_orbit.payloads_in_orbit.at(-1) / L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)] * 10) / 10).replace(/\.0$/, ''),
     N_COUNTRIES: String(L.first.length), RECENT_COUNTRIES: recent.join(', '),
     BUILT_AT: `${niceDate(M.built_at.slice(0, 10))}, ${M.built_at.slice(11, 16)} UTC`,
     _built: built,

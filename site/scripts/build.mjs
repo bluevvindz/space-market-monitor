@@ -18,7 +18,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.rmSync('dist', { recursive: true, force: true });
   fs.mkdirSync('dist/data', { recursive: true });
   fs.writeFileSync('dist/index.html', render(d));
-  for (const f of ['launches.json', 'elements.json', 'meta.json', 'satellites.json']) fs.copyFileSync(path.join(d.dir, f), `dist/data/${f}`);
+  for (const f of ['launches.json', 'elements.json', 'meta.json', 'satellites.json', 'upcoming.json']) fs.copyFileSync(path.join(d.dir, f), `dist/data/${f}`);
   fs.copyFileSync('src/earth.json', 'dist/data/earth.json');
   await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: 'dist/app.js' });
   fs.writeFileSync('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://space.secondorderdata.com/sitemap.xml\n');

@@ -51,6 +51,24 @@ def check_launches(L: dict) -> list[str]:
     return out
 
 
+def check_in_orbit(O: dict, S: dict) -> list[str]:
+    """GCAT's payloads in orbit now must sit near CelesTrak's working count (working is a subset, but
+    dead payloads still in orbit add a few thousand), and past years must not swing."""
+    out, now = [], O["payloads_in_orbit"][-1]
+    if not 0.8 * S["active"] <= now <= 1.6 * S["active"]:
+        out.append(f"in orbit: GCAT has {now:,} payloads in orbit vs {S['active']:,} working in CelesTrak (outside 0.8-1.6x)")
+    prev = _last("launches.json")
+    if prev and prev.get("in_orbit"):
+        P = prev["in_orbit"]
+        for y, a in zip(P["years"], P["payloads_in_orbit"]):
+            if y >= int(O["through"][:4]) or y not in O["years"]:
+                continue
+            b = O["payloads_in_orbit"][O["years"].index(y)]
+            if abs(a - b) > max(25, 0.02 * a) and str(y) not in accepted():
+                out.append(f"in orbit: end-{y} payloads changed from {a:,} to {b:,}")
+    return out
+
+
 def check_cross(L: dict, S: dict) -> list[str]:
     """GCAT's successful orbital launches per year vs COSPAR launch numbers in CelesTrak's catalog."""
     out, cos = [], S["cospar_launches_by_year"]
@@ -138,10 +156,22 @@ def check_model(S: dict, now: dt.datetime) -> list[str]:
     return out
 
 
+def check_upcoming(up: list[dict]) -> list[str]:
+    """Bad countdown data is dropped (the site hides the countdown), never a reason to block the rest."""
+    import pandas as pd
+    now = pd.Timestamp.now(tz="UTC")
+    keep = [u for u in up if u.get("net") and now - pd.Timedelta(hours=6) < pd.Timestamp(u["net"]) < now + pd.Timedelta(days=60)
+            and -90 <= u["lat"] <= 90 and -180 <= u["lon"] <= 180]
+    up[:] = keep
+    return []
+
+
 def run(result: dict, offline: bool = False) -> list[str]:
     L, S = result["launches"], result["satellites"]
     now = dt.datetime.now(dt.UTC)
     problems = check_launches(L) + check_sats(S) + check_cross(L, S) + check_iss(result.get("iss"))
+    problems += check_in_orbit(result["in_orbit"], S)
+    check_upcoming(result.setdefault("upcoming", []))
     if not offline:
         problems += check_model(S, now)
     return problems

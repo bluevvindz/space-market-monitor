@@ -30,7 +30,7 @@ def data_dir() -> Path:
 # CelesTrak's usage policy says nothing about redistribution, so its raw catalog and element sets stay
 # in the private store (an Actions cache). The public branch carries only what the site needs: counts,
 # and the compact element sets the globe animates. GCAT is CC BY 4.0 and may be published with credit.
-PRIVATE_TABLES: set[str] = {"celestrak_satcat", "celestrak_gp", "iss_now"}
+PRIVATE_TABLES: set[str] = {"celestrak_satcat", "celestrak_gp", "iss_now", "ll2_upcoming"}
 
 
 def private_dir() -> Path:
