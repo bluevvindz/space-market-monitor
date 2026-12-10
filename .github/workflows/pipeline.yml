@@ -22,6 +22,10 @@ on:
         description: "Raw tables allowed to shrink this run (comma-separated); see orbit/completeness.py"
         type: string
         default: ""
+      accept_revisions:
+        description: "Past years whose launch totals may change this run (comma-separated, or 'all' after a method change)"
+        type: string
+        default: ""
 
 permissions:
   contents: write   # push the data branch
@@ -41,6 +45,7 @@ jobs:
       ORBIT_PRIVATE_DIR: ${{ github.workspace }}/data_private
       HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PING_URL }}
       ORBIT_ACCEPT_DROPS: ${{ inputs.accept_drops }}   # completeness guard override, one run only
+      ORBIT_ACCEPT_REVISIONS: ${{ inputs.accept_revisions }}   # launch-total revision override, one run only
     steps:
       - uses: actions/checkout@v4
 

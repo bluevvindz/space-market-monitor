@@ -45,7 +45,7 @@ def check_launches(L: dict) -> list[str]:
             if y >= this_year or y - y0 >= len(L["totals"]):
                 continue
             a, b = prev["totals"][i], L["totals"][y - y0]
-            if abs(a - b) > PAST_YEAR_MAX_REVISION and str(y) not in accepted():
+            if abs(a - b) > PAST_YEAR_MAX_REVISION and not ({str(y), "all"} & accepted()):
                 out.append(f"launches: {y} total changed from {a} to {b}, more than GCAT's usual revisions "
                            f"(set ORBIT_ACCEPT_REVISIONS={y} for one run if GCAT really revised it)")
     return out
