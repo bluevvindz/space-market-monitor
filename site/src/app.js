@@ -23,20 +23,21 @@ function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D
 
 /* ---------- globe ---------- */
 const cv=$('#globe'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
-let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1,only=-1,FR=0,SEL=null,down=null;
+let GX=0,GY=0,lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1,only=-1,FR=0,SEL=null,down=null;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
  stars=Array.from({length:220},()=>[Math.random()*W,Math.random()*H,Math.random()])}
 new ResizeObserver(size).observe(cv);
 function proj(lat,lon,r,R,c){const p=lat*D2R,l=(lon-lon0)*D2R,p0=lat0*D2R,cp=Math.cos(p);
  const x=r*cp*Math.sin(l),y=r*(Math.cos(p0)*Math.sin(p)-Math.sin(p0)*cp*Math.cos(l)),z=r*(Math.sin(p0)*Math.sin(p)+Math.cos(p0)*cp*Math.cos(l));
- c[0]=W/2+x*R;c[1]=H/2-y*R;c[2]=z;c[3]=(z>0)||(x*x+y*y>1);return c}
+ c[0]=GX+x*R;c[1]=GY-y*R;c[2]=z;c[3]=(z>0)||(x*x+y*y>1);return c}
 const C=[0,0,0,0];
 function drawGlobe(){
- const R=Math.min(W,H)*(zoom==='leo'?0.36:0.072)*uz,g=gmst(simT);
+ const wide=W>900,base=wide?Math.min(W*0.56,innerHeight*0.86):Math.min(W,H);GX=wide?W*0.72:W/2;GY=wide?Math.min(H,innerHeight)*0.52+10:H/2;
+ const R=base*(zoom==='leo'?0.36:0.072)*uz,g=gmst(simT);
  cx.clearRect(0,0,W,H);
  for(const s of stars){cx.fillStyle=`rgba(200,215,255,${0.15+s[2]*0.5})`;cx.fillRect(s[0],s[1],s[2]>0.9?1.6:1,s[2]>0.9?1.6:1)}
- const gr=cx.createRadialGradient(W/2,H/2,R*0.9,W/2,H/2,R*1.25);gr.addColorStop(0,'rgba(80,160,255,0.28)');gr.addColorStop(1,'rgba(80,160,255,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(W/2,H/2,R*1.25,0,7);cx.fill();
- const g2=cx.createRadialGradient(W/2-R*.35,H/2-R*.35,R*.1,W/2,H/2,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(W/2,H/2,R,0,7);cx.fill();
+ const gr=cx.createRadialGradient(GX,GY,R*0.9,GX,GY,R*1.25);gr.addColorStop(0,'rgba(80,160,255,0.28)');gr.addColorStop(1,'rgba(80,160,255,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(GX,GY,R*1.25,0,7);cx.fill();
+ const g2=cx.createRadialGradient(GX-R*.35,GY-R*.35,R*.1,GX,GY,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(GX,GY,R,0,7);cx.fill();
  // night side shade
  const sv=sunVec(simT),sl=Math.atan2(sv[2],Math.hypot(sv[0],sv[1]))/D2R,so=Math.atan2(sv[1],sv[0])/D2R;
  const ds=R>60?Math.min(2.6,Math.max(1.4,R/150)):0.9;
@@ -53,7 +54,7 @@ function drawGlobe(){
  cx.globalAlpha=1;FR++;
  if(SEL&&SEL.fr===FR-1){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(SEL.px,SEL.py,7,0,7);cx.stroke();placeTip()}else if(SEL)$('#satTip').hidden=true;
  cx.globalAlpha=1;
- if(zoom==='all'){cx.fillStyle='#93a0b8';cx.font='12px Inter,sans-serif';cx.fillText('Geostationary ring, 35,786 km up',W/2+R*6.7,H/2-6)}
+ if(zoom==='all'){cx.fillStyle='#93a0b8';cx.font='12px Inter,sans-serif';cx.fillText('Geostationary ring, 35,786 km up',GX+R*6.7,GY-6)}
 }
 function tick(now){const dt=now-lastReal;lastReal=now;simT+=dt*speed;
  if(drag===null&&!city&&!RM)lon0+=dt*0.004/uz;
@@ -227,11 +228,16 @@ Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.
 
 
 // "What's up there": every dot on the globe by type; tap a row to show only that type
+const MIXD=['SpaceX\'s internet-from-space network. Most fly about 340 to 570 km up, low enough to need constant replacement.',
+ 'Eutelsat OneWeb, a European-owned internet network. It flies higher than Starlink, about 1,200 km up, mostly serving businesses, ships and planes.',
+ 'Everything else close to Earth: Earth-imaging and weather satellites, science missions, the space stations, military satellites and China\'s new internet networks.',
+ 'Navigation satellites (America\'s GPS, Europe\'s Galileo, Russia\'s GLONASS, China\'s BeiDou) about 20,000 km up, plus a few internet satellites in mid orbits.',
+ 'About 35,786 km up, where a satellite circles once a day and seems to hang still over one spot: TV, weather and communications. Includes a few in long, looping orbits.'];
 const MIXL=['Starlink','OneWeb','Other low orbit','GPS and mid orbits','Geostationary and high'];
 function drawMix(){const n=[0,0,0,0,0];for(const s of SATS)n[s.kind]++;const mx=Math.max(...n);
  let h=`<div class="mh"><span>What's up there</span><span><b class="num" style="color:var(--ink)">${fmt(SATS.length)}</b> dots on the globe</span></div>`;
- for(const k of [0,2,1,3,4])h+=`<button data-k="${k}" aria-pressed="${only===k}" class="${only>=0&&only!==k?'off':''}"><i style="background:${GC[k]}"></i><span>${MIXL[k]}</span><span class="tr"><span style="width:${(100*n[k]/mx).toFixed(1)}%;background:${GC[k]}"></span></span><span class="n">${fmt(n[k])}</span></button>`;
- h+=`<div class="tip">${only>=0?'Showing only '+MIXL[only]+'. Tap it again to show all.':'Tap a type to show only it on the globe.'}</div>`;
+ for(const k of [0,1,2,3,4].sort((a,b)=>n[b]-n[a]))h+=`<button data-k="${k}" aria-pressed="${only===k}" class="${only>=0&&only!==k?'off':''}"><i style="background:${GC[k]}"></i><span>${MIXL[k]}</span><span class="tr"><span style="width:${(100*n[k]/mx).toFixed(1)}%;background:${GC[k]}"></span></span><span class="n">${fmt(n[k])}</span></button>`;
+ h+=only>=0?`<div class="what">${MIXD[only]}</div><div class="tip">Showing only ${MIXL[only]}. Tap it again to show all.</div>`:`<div class="tip">Tap a type to show only it and see what it does.</div>`;
  const el=$('#mix');el.innerHTML=h;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;only=only===k?-1:k;drawMix()})}
 
 // name a dot: hover with a mouse, tap on touch
