@@ -39,7 +39,7 @@ export function values(d) {
     LY: String(LY), REUSE_PCT: String(Math.round(100 * r.reflown / Math.max(1, r.flights))), REUSE_REFLOWN: fmt(r.reflown),
     REUSE_FLIGHTS: fmt(r.flights), MAX_BOOSTER: String(maxB),
     FLOOD_X: String(Math.floor(L.payloads[i(LY)] / L.payloads[i(2019)] * 10) / 10).replace(/\.0$/, ''),
-    LAUNCHES_LY: fmt(L.totals[i(LY)]), PAY_2019: fmt(L.payloads[i(2019)]), PAY_LY: fmt(L.payloads[i(LY)]), SL_LY: fmt(L.starlink[i(LY)]),
+    OK_LY: fmt(L.successes[i(LY)]), PAY_2019: fmt(L.payloads[i(2019)]), PAY_LY: fmt(L.payloads[i(LY)]), SL_LY: fmt(L.starlink[i(LY)]),
     IO_2019: fmt(L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)]), IO_NOW: fmt(L.in_orbit.payloads_in_orbit.at(-1)),
     IO_X: String(Math.floor(L.in_orbit.payloads_in_orbit.at(-1) / L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)] * 10) / 10).replace(/\.0$/, ''),
     N_COUNTRIES: String(L.first.length), RECENT_COUNTRIES: recent.join(', '),

@@ -22,5 +22,7 @@ export const CLAIMS = [
     test: L => { const r = tot(L, lastFullYear(L)) / tot(L, 2019); return (r >= 2.7 && r < 3.5) || `latest full year is ${r.toFixed(2)}x 2019`; } },
   { id: 'starlink-begins-2019', page: 'intro', quote: "[2019,'Starlink begins.']",
     test: L => { const i = L.years.indexOf(2019); return (L.starlink[i] > 0 && L.starlink[i - 1] === 0) || 'first Starlink year is not 2019'; } },
+  { id: 'china-second', page: 'launch race', quote: 'China flies the second most.',
+    test: L => { const ly = lastFullYear(L), i = ly - L.years[0]; const r = L.groups.map(g => [g, L.series[g][i]]).sort((a, b) => b[1] - a[1]); return r[1][0] === 'China' || `second in ${ly} is ${r[1][0]}`; } },
   { id: 'cold-war-ends', page: 'intro', quote: "[1991,'The Soviet Union ends.']", test: () => true },
 ];

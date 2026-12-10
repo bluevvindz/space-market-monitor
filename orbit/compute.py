@@ -12,11 +12,11 @@ FIRST_YEAR = 1957
 GROUPS = ["SpaceX", "Other US", "USSR / Russia", "China", "Europe", "Japan", "India", "Rocket Lab", "Others"]
 EUROPE = {"F", "D", "I", "UK", "E", "EU", "I-ESA", "I-ELDO", "F-ESA"}
 # Readable names for the launch providers GCAT codes. Several Cold War codes are the same organization.
-NICE = {"SPX": "SpaceX", "CALT": "CALT (China)", "SAST": "SAST (China)", "FKA": "Roscosmos", "AE": "Arianespace",
+NICE = {"SPX": "SpaceX", "CALT": "CASC (China)", "SAST": "CASC (China)", "CASC": "CASC (China)", "FKA": "Russia", "GKLS": "Russia", "STARSEM": "Russia", "AE": "Arianespace", "ULA Decatur": "ULA", "CASIC ExPace": "ExPace (China)", "Zhongke TJ YG": "CAS Space (China)",
         "ULAL": "ULA", "RLABN": "Rocket Lab", "ISRO": "ISRO (India)", "XIDO": "Galactic Energy", "ZHSH": "China Rocket Co.",
         "JAXA": "JAXA", "MHI": "Mitsubishi", "RVSN": "Soviet military", "UNKS": "Soviet space forces", "VKS RVSN": "Soviet military",
-        "KVR": "Soviet military", "MVS": "Soviet military", "RVSN RF": "Russian military", "UNKS RF": "Russian space forces",
-        "VVKO": "Russian space forces", "VKS": "Russian space forces", "RAKA": "Russian space agency", "NASA": "NASA",
+        "KVR": "Soviet military", "MVS": "Soviet military", "RVSN RF": "Russia", "UNKS RF": "Russia",
+        "VVKO": "Russia", "VKS": "Russia", "RAKA": "Russia", "NASA": "NASA",
         "GSFC": "NASA", "JSC": "NASA", "LERC": "NASA", "MSFC": "NASA", "LARC": "NASA", "MSC": "NASA", "KSC": "NASA",
         "USAF": "US Air Force", "SAMSO": "US Air Force", "SSD": "US Air Force", "SD": "US Air Force", "BMD": "US Air Force",
         "SMC": "US Air Force", "AFSC": "US Air Force", "ABMA": "US Army", "NRL": "US Navy", "NOTS": "US Navy",
@@ -104,7 +104,8 @@ def launches() -> dict:
     pl["yr"] = pl.dt.dt.year
     payloads = pl.groupby("yr").size().reindex(years, fill_value=0)
     starlink = pl[pl.Name.fillna("").str.startswith("Starlink")].groupby("yr").size().reindex(years, fill_value=0)
-    first = la[la.ok].sort_values("dt").drop_duplicates("LVState")
+    own = la[la.ok & ~((la.LVState == "KR") & la.LV_Type.fillna("").str.startswith("Naro"))]   # Naro-1: Russian first stage
+    first = own.sort_values("dt").drop_duplicates("LVState")
     first = [{"code": r.LVState, "country": COUNTRY[r.LVState], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
              for r in first.itertuples() if r.LVState in COUNTRY]
     tot = pv.sum(axis=1)
@@ -148,14 +149,14 @@ def launches_through() -> str:
 
 
 def kind_of(name: str, mean_motion: float) -> int:
-    """0 Starlink, 1 OneWeb, 2 other low orbit, 3 navigation/medium orbit, 4 geostationary-ish."""
+    """0 Starlink, 1 OneWeb, 2 other low orbit, 3 medium orbit (navigation etc.), 4 geostationary-ish."""
     if name.startswith("STARLINK"):
         return 0
     if name.startswith("ONEWEB"):
         return 1
     if mean_motion < 1.1:
         return 4
-    if mean_motion < 3:
+    if mean_motion < 6.5:   # medium Earth orbit, about 2,000 to 35,000 km: navigation, O3b, LAGEOS
         return 3
     return 2
 
