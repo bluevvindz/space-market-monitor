@@ -49,7 +49,7 @@ function drawGlobe(){
  const n=Math.min(SATS.length,revealN);
  for(let k=0;k<n;k++){const s=SATS[k];prop(s,simT,g);const r=Math.hypot(s.x,s.y,s.z);const lat=Math.asin(s.z/r)/D2R,lon=Math.atan2(s.y,s.x)/D2R;proj(lat,lon,r/RE,R,C);
   if(!C[3])continue;if(C[0]<-5||C[0]>W+5||C[1]<-5||C[1]>H+5)continue;
-  if(only>=0&&s.kind!==only)continue;cx.fillStyle=GC[s.kind];const sl=s.kind===0&&only<0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.5:1);const sz=(sl?1.2:2.2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz);s.px=C[0];s.py=C[1];s.fr=FR;s.alt=r-RE}
+  if(only>=0&&s.kind!==only)continue;cx.fillStyle=only===0?'#f2f5ff':GC[s.kind];const sl=s.kind===0&&only<0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.5:1);const sz=(sl?1.2:2.2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz);s.px=C[0];s.py=C[1];s.fr=FR;s.alt=r-RE}
  cx.globalAlpha=1;FR++;
  if(SEL&&SEL.fr===FR-1){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(SEL.px,SEL.py,7,0,7);cx.stroke();placeTip()}else if(SEL)$('#satTip').hidden=true;
  cx.globalAlpha=1;
