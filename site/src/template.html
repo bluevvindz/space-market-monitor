@@ -72,6 +72,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 #mix .tip{font-size:12px;color:var(--dim);margin-top:4px}
 @media(max-width:600px){#mix button{grid-template-columns:12px 9.5em minmax(0,1fr) 3.8em;font-size:13px}}
 #satTip{pointer-events:none;max-width:260px;line-height:1.45;z-index:3}#satTip b{font-size:14px}
+.big .ast{font-size:.32em;vertical-align:super;color:var(--dim);margin-left:4px}#srcnote{margin:2px 0 6px;max-width:560px}
 #over:empty{display:none}#over{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:8px}
 #over .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 #over .row:first-of-type{border-top:0}
@@ -134,8 +135,9 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 
 <section id="hero" class="band">
   <div>
-    <div class="big num" id="activeN">{{ACTIVE}}</div>
+    <div class="big num"><span id="activeN">{{ACTIVE}}</span><sup class="ast">*</sup></div>
     <h1>working satellites are circling Earth right now. <span data-claim="starlink-share">{{STARLINK_PHRASE}}</span></h1>
+    <div class="sm dim" id="srcnote">{{SRC_NOTE}}</div>
     <div class="sm dim" id="fresh">Orbits updated {{ORBITS_UPDATED}}. Positions calculated live in your browser.</div>
     <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet, pinch or press + to zoom in, and point at or tap any dot to see which satellite it is.</p>
     <div id="mix" role="group" aria-label="Satellites on the globe by type. Tap a type to show only it."></div>
@@ -188,7 +190,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 </div></section>
 
 <section class="band src" id="about"><div class="wrap">
-  <p><b style="color:var(--ink)">How this works.</b> Launches and payloads come from GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0), through {{THROUGH_DATE}}. Satellites, orbits and the working-satellite count come from CelesTrak (celestrak.org); the next-launch countdown comes from Launch Library 2 by The Space Devs (thespacedevs.com) and disappears if that data is more than 12 hours old; a satellite counts as working when CelesTrak marks it operational, partly operational, backup, spare or on an extended mission. The site refreshes itself every few hours with nobody at the controls. Every update is checked first: our orbit math against an independent live position of the ISS, launch counts against a second catalog's numbering, and the key figures on this page against the data behind them. If a check fails, the page keeps the last good data.</p>
+  <p><b style="color:var(--ink)">How this works.</b> Launches and payloads come from GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0), through {{THROUGH_DATE}}. Satellites, orbits and the working-satellite count come from CelesTrak (celestrak.org), cross-checked against the independently compiled active-satellite count by J. McDowell (planet4589.org/space/stats/active.html; both ultimately rest on US Space Force tracking data); the next-launch countdown comes from Launch Library 2 by The Space Devs (thespacedevs.com) and disappears if that data is more than 12 hours old; a satellite counts as working when CelesTrak marks it operational, partly operational, backup, spare or on an extended mission. The site refreshes itself every few hours with nobody at the controls. Every update is checked first: our orbit math against an independent live position of the ISS, launch counts against a second catalog's numbering, and the key figures on this page against the data behind them. If a check fails, the page keeps the last good data.</p>
   <p>The spinning globe moves satellites with a fast orbit model. Every update checks it against the standard SGP4 model six hours ahead (it must agree within 150 km), and orbits refresh every few hours. Pass times use SGP4 itself. Pass times are predictions and can shift by a minute or so.</p>
   <p>A project by Kevin at <a href="https://secondorderdata.com">Second Order Data</a>. Spot something off? Email us at contact@secondorderdata.com. Data and code: <a href="https://github.com/bluevvindz/space-market-monitor">GitHub</a>. Built {{BUILT_AT}}.</p>
 </div></section>

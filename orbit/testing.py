@@ -18,6 +18,7 @@ LL_COLS = ["#Launch_Tag", "Launch_Date", "Piece", "Type", "Name", "PLName", "JCA
            "Flight_ID", "Platform", "Launch_Site", "Launch_Pad", "Ascent_Site", "Ascent_Pad", "Agency", "LVState",
            "Launch_Code", "LTCite"]
 NOW = dt.datetime.now(dt.UTC).replace(microsecond=0)
+ACTIVE_FIX, STARLINK_FIX = 9_250, 5_990   # McDowell fixture: close to the CelesTrak fixture (9,301 / 6,000)
 ISS = {"name": "ISS (ZARYA)", "id": 25544, "mm": 15.498, "ecc": 0.0007, "inc": 51.63, "raan": 152.36, "argp": 111.8, "ma": 248.4}
 
 
@@ -170,6 +171,10 @@ class FixtureHttp:
                 "launch_service_provider": {"name": "SpaceX"}, "rocket": {"configuration": {"name": "Falcon 9"}},
                 "pad": {"name": "Space Launch Complex 40", "latitude": "28.5619", "longitude": "-80.5772",
                         "location": {"name": "Cape Canaveral SFS, FL, USA"}}}]}))
+        if "planet4589.org/space/stats/active" in url:
+            d = (NOW - dt.timedelta(days=10)).strftime("%Y %b %d")
+            return Resp(f"<table><tr><td>Data as of</td><td>{d}</td></tr><tr><td>Active satellites:</td><td>{ACTIVE_FIX}</td></tr></table>"
+                        f"<table><tr><td>Active Starlinks, orbit:</td><td>{STARLINK_FIX}</td></tr></table>")
         if "wheretheiss" in url:
             return Resp(iss_now())
         raise RuntimeError(f"no fixture for {url}")

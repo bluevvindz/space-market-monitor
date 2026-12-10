@@ -19,6 +19,18 @@ export function starlinkPhrase(share, n) {
   return v ? v[2] : `${fmt(n)} of them are Starlink.`;
 }
 
+// Footnote on the headline count: where it comes from, and how close McDowell's independent count is.
+// Only claims agreement when it is true (gap within 3%, his count no older than 60 days).
+export function sourceNote(S, M, now = new Date()) {
+  const base = '* Working satellites in the CelesTrak active list, updated every few hours.';
+  const m = M && M.mcdowell;
+  if (!m) return { text: base, pct: null };
+  const age = (now - new Date(m.as_of + 'T00:00:00Z')) / 86400000, gap = Math.abs(S.active - m.active) / S.active;
+  if (age > 60 || gap > 0.03) return { text: base, pct: null };
+  const pct = Math.max(1, Math.ceil(gap * 100));
+  return { text: `${base} An independently compiled count by astronomer Jonathan McDowell (${niceDate(m.as_of)}) is ${fmt(m.active)}, within ${pct}% of the CelesTrak figure.`, pct };
+}
+
 export function lastFullYear(L) {
   const last = L.years[L.years.length - 1];
   return L.through.slice(5) === '12-31' ? last : last - 1;
@@ -33,7 +45,7 @@ export function values(d) {
   const built = new Date(M.built_at);
   return {
     SITE_NAME,
-    ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
+    SRC_NOTE: sourceNote(S, M).text, ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
     ORBITS_UPDATED: `${niceDate(M.built_at.slice(0, 10))}`,
     TOTAL_ATTEMPTS: fmt(L.total_attempts), THROUGH_YEAR: L.through.slice(0, 4), THROUGH_DATE: niceDate(L.through),
     LY: String(LY), REUSE_PCT: String(Math.round(100 * r.reflown / Math.max(1, r.flights))), REUSE_REFLOWN: fmt(r.reflown),

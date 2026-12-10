@@ -253,7 +253,16 @@ def upcoming() -> list[dict]:
     return [{k: (None if pd.isna(v) else v) for k, v in r.items()} for r in df.to_dict("records")]
 
 
+def mcdowell() -> dict | None:
+    """McDowell's independent count, compared with ours. None if we have never fetched it."""
+    p = table_root("mcdowell_active") / "data.parquet"
+    if not p.exists():
+        return None
+    r = pd.read_parquet(p).iloc[0].to_dict()
+    return {"as_of": r["as_of"], "active": int(r["active"]), "starlink": int(r["starlink"])}
+
+
 def build() -> dict:
     sats = satellites()
-    return {"launches": launches(), "satellites": sats, "in_orbit": in_orbit(), "iss": iss_check(sats["elements"]), "upcoming": upcoming(),
+    return {"launches": launches(), "satellites": sats, "in_orbit": in_orbit(), "iss": iss_check(sats["elements"]), "upcoming": upcoming(), "mcdowell": mcdowell(),
             "built_at": utcnow().isoformat()}

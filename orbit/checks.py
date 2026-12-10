@@ -9,7 +9,7 @@ import json
 import math
 import os
 
-from orbit.core import public_dir
+from orbit.core import log, public_dir
 
 ISS_MAX_KM = 100          # our SGP4 position vs an independent live fix
 MODEL_MAX_KM = 150        # the browser's fast orbit model vs SGP4, 6 hours out
@@ -166,11 +166,34 @@ def check_upcoming(up: list[dict]) -> list[str]:
     return []
 
 
+MCD_MAX_AGE_DAYS = 60
+MCD_BLOCK = 0.15   # a gap this big means one of the two counts is broken: hold publishing
+
+
+def check_mcdowell(m: dict | None, S: dict) -> list[str]:
+    """Compare our CelesTrak count with McDowell's independent one. The page only says they agree when
+    the gap is small (site/src/lib/values.js); a huge gap blocks publishing."""
+    if not m:
+        return []
+    age = (dt.date.today() - dt.date.fromisoformat(m["as_of"])).days
+    m["age_days"] = age
+    m["gap_active"] = round(S["active"] / m["active"] - 1, 4)
+    m["gap_starlink"] = round(S["starlink"] / m["starlink"] - 1, 4)
+    if age > MCD_MAX_AGE_DAYS:
+        return []
+    if abs(m["gap_starlink"]) > MCD_BLOCK:
+        log.warning("mcdowell: Starlink %s vs McDowell %s (%s) more than %.0f%% apart", S["starlink"], m["starlink"], m["as_of"], MCD_BLOCK * 100)
+    if abs(m["gap_active"]) > MCD_BLOCK:   # only the headline total can hold publishing
+        return [f"mcdowell: CelesTrak {S['active']} working satellites vs McDowell's {m['active']} ({m['as_of']}): "
+                f"more than {MCD_BLOCK:.0%} apart"]
+    return []
+
+
 def run(result: dict, offline: bool = False) -> list[str]:
     L, S = result["launches"], result["satellites"]
     now = dt.datetime.now(dt.UTC)
     problems = check_launches(L) + check_sats(S) + check_cross(L, S) + check_iss(result.get("iss"))
-    problems += check_in_orbit(result["in_orbit"], S)
+    problems += check_in_orbit(result["in_orbit"], S) + check_mcdowell(result.get("mcdowell"), S)
     check_upcoming(result.setdefault("upcoming", []))
     if not offline:
         problems += check_model(S, now)

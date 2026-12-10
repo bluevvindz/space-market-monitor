@@ -25,3 +25,9 @@ ll2:             # Launch Library 2 (The Space Devs): upcoming launches for the 
   cadence_hours: 2.5         # free tier allows 15 calls an hour; we make one per run
   stale_after_hours: 24
   critical: false
+
+mcdowell:        # Jonathan McDowell's independent active-satellite count: cross-check on the CelesTrak headline
+  enabled: true
+  cadence_hours: 20          # he updates every week or two
+  stale_after_hours: 1080    # alert if we haven't fetched it in 45 days
+  critical: false

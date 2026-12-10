@@ -19,9 +19,9 @@ MAX_DROP = 0.25
 
 # raw table -> the source in config/sources.yml that fills it (default: the same name)
 TABLE_SOURCE = {"gcat_launchlog": "gcat", "gcat_orgs": "gcat", "gcat_sites": "gcat", "gcat_satcat": "gcat",
-                "celestrak_satcat": "celestrak", "celestrak_gp": "celestrak", "iss_now": "issnow", "ll2_upcoming": "ll2"}
+                "celestrak_satcat": "celestrak", "celestrak_gp": "celestrak", "iss_now": "issnow", "ll2_upcoming": "ll2", "mcdowell_active": "mcdowell"}
 # The live ISS fix is one row by design.
-SKIP: set[str] = {"iss_now", "ll2_upcoming"}
+SKIP: set[str] = {"iss_now", "ll2_upcoming", "mcdowell_active"}
 
 
 def last_good_counts() -> dict[str, int]:

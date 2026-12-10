@@ -24,7 +24,7 @@ def export(result: dict) -> dict:
     _write("elements.json", elements)
     _write("upcoming.json", result.get("upcoming") or [])
     _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
-                         "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"),
+                         "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
                          "attribution": ATTRIBUTION})
     return {"launch_years": len(result["launches"]["years"]), "elements": len(elements)}
 
