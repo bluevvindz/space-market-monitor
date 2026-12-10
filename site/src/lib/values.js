@@ -1,0 +1,47 @@
+// Everything the page says that comes from data is computed here, from the public JSON files.
+// Fixed sentences that depend on data are guarded in claims.js.
+export const SITE_NAME = 'SPACE · Second Order Data';
+
+const fmt = n => Number(n).toLocaleString('en-US');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDate = iso => `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}, ${iso.slice(0, 4)}`;
+
+// Pre-approved wordings for the Starlink share, each with the range where it is true.
+export const STARLINK_VARIANTS = [
+  [0.72, 0.78, 'About three in four are Starlink.'],
+  [0.64, 0.72, 'About two in three are Starlink.'],
+  [0.58, 0.67, 'Almost two in three are Starlink.'],
+  [0.50, 0.58, 'More than half are Starlink.'],
+];
+
+export function starlinkPhrase(share, n) {
+  const v = STARLINK_VARIANTS.find(([lo, hi]) => share >= lo && share < hi);
+  return v ? v[2] : `${fmt(n)} of them are Starlink.`;
+}
+
+export function lastFullYear(L) {
+  const last = L.years[L.years.length - 1];
+  return L.through.slice(5) === '12-31' ? last : last - 1;
+}
+
+export function values(d) {
+  const L = d.launches, S = d.satellites, M = d.meta;
+  const LY = lastFullYear(L), i = y => y - L.years[0];
+  const r = L.reuse[String(LY)] || { flights: 0, reflown: 0 };
+  const maxB = Math.max(...Object.values(L.reuse).map(x => x.max_booster_flight));
+  const recent = L.first.filter(f => +f.date.slice(0, 4) >= +L.through.slice(0, 4) - 20).map(f => `${f.country} (${f.date.slice(0, 4)})`);
+  const built = new Date(M.built_at);
+  return {
+    SITE_NAME,
+    ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
+    ORBITS_UPDATED: `${niceDate(M.built_at.slice(0, 10))}`,
+    TOTAL_ATTEMPTS: fmt(L.total_attempts), THROUGH_YEAR: L.through.slice(0, 4), THROUGH_DATE: niceDate(L.through),
+    LY: String(LY), REUSE_PCT: String(Math.round(100 * r.reflown / Math.max(1, r.flights))), REUSE_REFLOWN: fmt(r.reflown),
+    REUSE_FLIGHTS: fmt(r.flights), MAX_BOOSTER: String(maxB),
+    FLOOD_X: String(Math.floor(L.payloads[i(LY)] / L.payloads[i(2019)] * 10) / 10).replace(/\.0$/, ''),
+    PAY_2019: fmt(L.payloads[i(2019)]), PAY_LY: fmt(L.payloads[i(LY)]), SL_LY: fmt(L.starlink[i(LY)]),
+    N_COUNTRIES: String(L.first.length), RECENT_COUNTRIES: recent.join(', '),
+    BUILT_AT: `${niceDate(M.built_at.slice(0, 10))}, ${M.built_at.slice(11, 16)} UTC`,
+    _built: built,
+  };
+}

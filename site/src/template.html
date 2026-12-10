@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{SITE_NAME}}: every satellite overhead and every launch since 1957</title>
+<meta name="description" content="{{ACTIVE}} working satellites circle Earth right now. See what passes over your city, and replay every orbital launch since 1957.">
+<meta property="og:title" content="{{SITE_NAME}}: what is over you right now">
+<meta property="og:description" content="{{ACTIVE}} working satellites, {{STARLINK_N}} of them Starlink. Replay every orbital launch since 1957.">
+<link rel="canonical" href="https://space.secondorderdata.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: mission control at night. Calm, exact, a little thrilling.
+   IDEA: a launch-day broadcast: countdown, live tracking globe, then the replay of history.
+   PICTURE: a dotted Earth wrapped in a live swarm of real satellites; a launch map where every launch fires a streak.
+   COLOUR and TYPE: deep space #04060c, plume orange #ff7a2f, satellite cyan #7fe3ff; Archivo wide for numbers and titles, Inter for text.
+   LAYOUT: full-bleed globe hero, then the launch race as one big stage, then three infographic plates. */
+:root{color-scheme:dark;--bg:#04060c;--bg2:#0a0f1c;--ink:#e9eef8;--dim:#93a0b8;--faint:#2a3550;--orange:#ff7a2f;--cyan:#7fe3ff;--line:#1a2338}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Archivo,Inter,sans-serif;font-stretch:118%;font-weight:800;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.04;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,44px);line-height:1.06;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px;max-width:62ch}
+.dim{color:var(--dim)}.sm{font-size:13px}
+a{color:var(--cyan)}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--faint);background:#0f1628;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:#140800}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px);position:relative}
+.wrap{max-width:1240px;margin:0 auto}
+nav.top{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;gap:18px;align-items:center;padding:12px max(5vw,16px);background:linear-gradient(#04060ce6,#04060c00)}
+nav.top b{font-family:Archivo;font-stretch:125%;letter-spacing:.02em;font-size:15px}
+nav.top .links{display:flex;gap:16px;margin-left:auto;font-size:14px;flex-wrap:wrap}
+nav.top .links a{color:var(--dim);text-decoration:none}
+.mock{position:fixed;right:10px;bottom:10px;z-index:30;font-size:12px;background:#1a2338;color:var(--dim);padding:4px 10px;border-radius:999px}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 50%,#000a,#000e);display:grid;place-items:center;text-align:center;transition:opacity .8s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro .y{font-family:Archivo;font-stretch:125%;font-weight:900;font-size:clamp(64px,14vw,180px);line-height:1}
+#intro .c{font-size:clamp(16px,2vw,22px);color:var(--dim);margin-top:10px;min-height:1.6em}
+#intro button{position:absolute;bottom:24px;right:24px}
+
+/* hero */
+#hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:24px;padding-top:80px}
+#globeBox{position:sticky;top:70px;height:min(82svh,760px);min-height:380px}
+#globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin:8px 0 14px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.big{font-family:Archivo;font-stretch:125%;font-weight:900;font-size:clamp(44px,6vw,80px);line-height:1;color:var(--cyan)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid var(--faint);padding:0 14px;font-size:16px}select.primary{border:2px solid var(--orange);font-weight:600;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--faint);border-radius:999px;overflow:hidden}
+.seg button{min-height:40px;padding:0 12px;background:none;border:0;cursor:pointer;color:var(--dim);font-size:14px}
+.seg button[aria-pressed=true]{background:#1d2945;color:var(--ink)}
+#over:empty{display:none}#over{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:8px}
+#over .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+#over .row:first-of-type{border-top:0}
+#over .row b{font-weight:600}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#1d2945;color:var(--dim);white-space:nowrap}
+.tag.vis{background:#3a2412;color:var(--orange)}
+.clock{font-variant-numeric:tabular-nums}
+
+/* race */
+#race{background:radial-gradient(1200px 600px at 70% 0%,#0d1730,var(--bg))}
+.stage{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:20px;margin-top:20px}
+.mapBox{position:relative;aspect-ratio:2/1;border-radius:18px;overflow:hidden;background:#060a14;border:1px solid var(--line)}
+.mapBox svg,.mapBox canvas{position:absolute;inset:0;width:100%;height:100%}
+.yearbig{position:absolute;left:18px;bottom:10px;font-family:Archivo;font-stretch:125%;font-weight:900;font-size:clamp(48px,9vw,120px);line-height:1;color:#ffffff;text-shadow:0 0 30px #0008;pointer-events:none}
+.yearsub{position:absolute;left:22px;top:14px;font-size:14px;color:var(--dim);pointer-events:none;max-width:70%}
+.yearsub b{color:var(--ink);font-size:18px}
+.side{display:flex;flex-direction:column;gap:12px}
+.era{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:150px}
+.era .k{font-size:13px;color:var(--orange);font-weight:600}
+.era .t{font-family:Archivo;font-stretch:112%;font-weight:800;font-size:22px;line-height:1.15;margin:4px 0 6px}
+.bars{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:13px;height:28px}
+.bar .tr{height:14px;border-radius:7px;background:#121a2c;overflow:hidden}
+.bar .fill{height:100%;border-radius:7px;transition:width .45s ease}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.bar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playrow{display:flex;gap:12px;align-items:center;margin-top:16px}
+.playrow input{flex:1;accent-color:var(--orange);min-height:44px}
+.fig{position:relative;height:300px;margin-top:10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.how{font-size:13px;color:var(--dim);margin-top:6px}
+
+/* plates */
+.plates{display:grid;gap:clamp(40px,6vw,90px)}
+.plate h2{font-size:clamp(24px,2.6vw,32px)}.plate{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px;align-items:start}
+.waf{display:grid;gap:14px}
+.wrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:13px}
+.cells{display:flex;flex-wrap:wrap;gap:2px}
+.cells i{width:7px;height:12px;border-radius:2px;background:transparent;border:1px solid #3a4a6a}
+.cells i.r{background:var(--orange);border-color:var(--orange)}
+.club{position:relative;height:300px}
+.club svg{position:absolute;inset:0;width:100%;height:100%}
+.src{border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:900px){#hero{grid-template-columns:1fr;padding-top:70px}#globeBox{position:relative;top:0;height:62svh;order:-1}.stage,.plate{grid-template-columns:1fr}nav.top .links{display:none}}
+@media(max-width:600px){.bar{grid-template-columns:7em minmax(0,1fr) 2.4em}.wrow{grid-template-columns:2.8em minmax(0,1fr)}.wrow .lab{grid-column:2}.fig{height:240px}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}#intro{display:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true"><div><div class="y" id="iy">1957</div><div class="c" id="ic">One satellite.</div><div class="sm dim" style="margin-top:18px">Behind this: today's working satellites appear in the year they launched.</div></div><button class="btn" id="skip">Skip intro</button></div>
+<nav class="top"><b>{{SITE_NAME}}</b><div class="links"><a href="#hero">Overhead now</a><a href="#race">The launch race</a><a href="#reuse">Rockets that land</a><a href="#flood">Satellite flood</a><a href="#club">Who can reach orbit</a></div></nav>
+
+<section id="hero" class="band">
+  <div>
+    <div class="big num" id="activeN">{{ACTIVE}}</div>
+    <h1>working satellites are circling Earth right now. <span data-claim="starlink-share">{{STARLINK_PHRASE}}</span></h1>
+    <div class="sm dim" id="fresh">Orbits updated {{ORBITS_UPDATED}}. Positions calculated live in your browser.</div>
+    <p class="dim">Every dot is a real satellite, placed where its orbit puts it this second. Drag to spin the planet.</p>
+    <div class="legend"><span><i style="background:#f2f5ff"></i>Starlink</span><span><i style="background:#7fe3ff"></i>OneWeb</span><span><i style="background:#ffb020"></i>Other low orbit</span><span><i style="background:#3ed6a8"></i>GPS and other navigation</span><span><i style="background:#ff5a8a"></i>Geostationary</span></div>
+    <div class="ctl">
+      <label class="sm dim" for="city">What's over</label>
+      <select id="city" class="primary"></select>
+    </div>
+    <div class="ctl"><span class="sm dim">Time</span><div class="seg" id="speed"><button aria-pressed="true" data-s="1">Live</button><button aria-pressed="false" data-s="120">2 min/s</button><button aria-pressed="false" data-s="1200">20 min/s</button></div><div class="seg" id="zoom"><button aria-pressed="true" data-z="leo">Low orbit</button><button aria-pressed="false" data-z="all">All orbits</button></div></div>
+    <div id="over" aria-live="polite"></div>
+  </div>
+  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas></div>
+</section>
+
+<section id="race" class="band">
+ <div class="wrap">
+  <h2 class="reveal">Every rocket that reached for orbit, 1957 to today</h2>
+  <p class="dim reveal">Press play to watch {{TOTAL_ATTEMPTS}} orbital launch attempts year by year. Each streak is one launch, fired from the site it really left from.</p>
+  <div class="stage">
+    <div>
+      <div class="mapBox"><svg id="map" viewBox="0 0 360 180" preserveAspectRatio="none"></svg><canvas id="streaks"></canvas><div class="yearsub" id="ysub"></div><div class="yearbig" id="ybig">1957</div></div>
+      <div class="playrow"><button class="btn primary" id="play" aria-label="Play">&#9654; Play</button><input type="range" id="scrub" min="1957" max="2026" value="1957" aria-label="Year"></div>
+    </div>
+    <div class="side">
+      <div class="era" id="era"></div>
+      <div class="bars"><div class="sm dim" style="margin-bottom:6px">Top launch providers that year</div><div id="bars"></div></div>
+    </div>
+  </div>
+  <div class="fig" id="areaBox"><svg id="area"></svg></div>
+  <div class="how">How to read: height is orbital launch attempts per year, coloured by who flew the rocket. Shaded bands are eras. Tap the chart to jump to a year. {{THROUGH_YEAR}} counts launches through {{THROUGH_DATE}}.</div>
+ </div>
+</section>
+
+<section class="band"><div class="wrap plates">
+  <div class="plate reveal" id="reuse">
+    <div><div class="big num" style="color:var(--orange)">{{REUSE_PCT}}%</div><h2>of Falcon launches in {{LY}} rode a booster that had already been to space</h2><p class="dim"><span data-claim="first-reflight">In 2017, SpaceX reflew a first stage for the first time.</span> By {{LY}}, {{REUSE_REFLOWN}} of {{REUSE_FLIGHTS}} Falcon flights used one. One booster has now flown {{MAX_BOOSTER}} times.</p></div>
+    <div><div class="waf" id="waf"></div><div class="how">Each mark is one Falcon launch. Orange: the booster had flown before. Outline: a brand-new booster.</div></div>
+  </div>
+  <div class="plate reveal" id="flood">
+    <div><div class="big num">{{FLOOD_X}}&times;</div><h2>as many satellites went up in {{LY}} as in 2019</h2><p class="dim">{{PAY_2019}} payloads reached orbit in 2019. In {{LY}} it was {{PAY_LY}}, and {{SL_LY}} of them were Starlink.</p></div>
+    <div><div class="fig" id="payBox"><svg id="pay"></svg></div><div class="how">Satellites and other payloads launched per year. White is Starlink; blue is everything else. {{THROUGH_YEAR}} runs through {{THROUGH_DATE}}.</div></div>
+  </div>
+  <div class="plate reveal" id="club">
+    <div><h2>Only {{N_COUNTRIES}} countries have put something in orbit on their own rocket</h2><p class="dim">The Soviet Union went first in 1957 and the United States followed in 1958. The newest members: {{RECENT_COUNTRIES}}.</p></div>
+    <div><div class="club" id="clubBox"><svg id="clubSvg"></svg></div><div class="how">First successful orbital launch by each country's own rocket.</div></div>
+  </div>
+</div></section>
+
+<section class="band src" id="about"><div class="wrap">
+  <p><b style="color:var(--ink)">How this works.</b> Launches and payloads come from GCAT (J. McDowell, planet4589.org/space/gcat, CC BY 4.0), through {{THROUGH_DATE}}. Satellites, orbits and the working-satellite count come from CelesTrak (celestrak.org); a satellite counts as working when CelesTrak marks it operational, partly operational, backup, spare or on an extended mission. The site refreshes itself every few hours with nobody at the controls. Every update is checked first: our orbit math against an independent live position of the ISS, launch counts against a second catalog's numbering, and every sentence on this page against the data behind it. If a check fails, the page keeps the last good data.</p>
+  <p>The spinning globe moves satellites with a fast orbit model that stays within about 100 km of the standard SGP4 model over a few days; pass times use SGP4 itself. Pass times are predictions and can shift by a minute or so.</p>
+  <p>A project by Kevin at <a href="https://secondorderdata.com">Second Order Data</a>. Spot something off? Email us at contact@secondorderdata.com. Data and code: <a href="https://github.com/bluevvindz/space-market-monitor">GitHub</a>. Built {{BUILT_AT}}.</p>
+</div></section>
+
+<script src="app.js" defer></script>
+
+</body>
+</html>

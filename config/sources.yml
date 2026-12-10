@@ -1,0 +1,21 @@
+# Source registry. A source runs when enabled AND due (hours since its last success >= cadence_hours),
+# or when its raw table is missing (the private cache can expire). stale_after_hours drives the
+# freshness alert.
+
+gcat:            # Jonathan McDowell's General Catalog of Artificial Space Objects, CC BY 4.0
+  enabled: true
+  cadence_hours: 20          # updated every few days
+  stale_after_hours: 336
+  critical: true
+
+celestrak:       # CelesTrak SATCAT + GP element sets for active satellites
+  enabled: true
+  cadence_hours: 2.5         # CelesTrak's policy: at most once per 2-hour update
+  stale_after_hours: 24
+  critical: true
+
+issnow:          # independent live ISS position, to check our orbit math every run
+  enabled: true
+  cadence_hours: 0
+  stale_after_hours: 48
+  critical: false

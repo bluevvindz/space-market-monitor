@@ -1,0 +1,178 @@
+import { json2satrec } from '../node_modules/satellite.js/dist/io.js';
+import { propagate } from '../node_modules/satellite.js/dist/propagation.js';
+const satellite = { json2satrec, propagate };
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GC=['#f2f5ff','#7fe3ff','#ffb020','#3ed6a8','#ff5a8a'];
+const GROUPC={'SpaceX':'#f2f5ff','Other US':'#5aa9ff','USSR / Russia':'#ff5a4e','China':'#ffb020','Europe':'#9d8bff','Japan':'#ff8fc8','India':'#3ed6a8','Rocket Lab':'#9aa6bb','Others':'#55607a'};
+const fmt=n=>n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let EARTH,LAUNCH,SATS,LAST=2026,LY=2025;
+
+/* ---------- orbit model: Kepler + J2 secular drift ---------- */
+const MU=398600.4418,RE=6378.137,J2=1.08262668e-3,D2R=Math.PI/180;
+function prep(s){const [name,id,ep,mm,e,i,raan,argp,ma,,,,kind,yr]=s;const n=mm*2*Math.PI/86400,a=Math.cbrt(MU/(n*n)),p=a*(1-e*e),f=1.5*J2*(RE/p)**2*n,ci=Math.cos(i*D2R);
+ return {name,id,rec:s,yr:yr||0,kind,t0:Date.parse(ep.endsWith('Z')?ep:ep+'Z'),n,a,e,i:i*D2R,O0:raan*D2R,w0:argp*D2R,M0:ma*D2R,Od:-f*ci,wd:f*(2-2.5*(1-ci*ci)),x:0,y:0,z:0}}
+function gmst(t){const jd=t/86400000+2440587.5;return ((280.46061837+360.98564736629*(jd-2451545))%360)*D2R}
+function prop(s,t,g){const dt=(t-s.t0)/1000;let M=(s.M0+s.n*dt)%(2*Math.PI),E=M;for(let k=0;k<6;k++)E=E-(E-s.e*Math.sin(E)-M)/(1-s.e*Math.cos(E));
+ const nu=2*Math.atan2(Math.sqrt(1+s.e)*Math.sin(E/2),Math.sqrt(1-s.e)*Math.cos(E/2)),r=s.a*(1-s.e*Math.cos(E)),O=s.O0+s.Od*dt-g,u=s.w0+s.wd*dt+nu,cu=Math.cos(u),su=Math.sin(u),cO=Math.cos(O),sO=Math.sin(O),ci=Math.cos(s.i);
+ s.x=r*(cO*cu-sO*su*ci);s.y=r*(sO*cu+cO*su*ci);s.z=r*su*Math.sin(s.i);return s}
+function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D2R,g=(357.528+0.9856003*d)*D2R,l=L+(1.915*Math.sin(g)+0.02*Math.sin(2*g))*D2R,ep=23.439*D2R,gm=gmst(t);
+ const x=Math.cos(l),y=Math.cos(ep)*Math.sin(l),z=Math.sin(ep)*Math.sin(l);return [x*Math.cos(-gm)-y*Math.sin(-gm),x*Math.sin(-gm)+y*Math.cos(-gm),z]}
+
+/* ---------- globe ---------- */
+const cv=$('#globe'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
+let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[];
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+ stars=Array.from({length:220},()=>[Math.random()*W,Math.random()*H,Math.random()])}
+new ResizeObserver(size).observe(cv);
+function proj(lat,lon,r,R,c){const p=lat*D2R,l=(lon-lon0)*D2R,p0=lat0*D2R,cp=Math.cos(p);
+ const x=r*cp*Math.sin(l),y=r*(Math.cos(p0)*Math.sin(p)-Math.sin(p0)*cp*Math.cos(l)),z=r*(Math.sin(p0)*Math.sin(p)+Math.cos(p0)*cp*Math.cos(l));
+ c[0]=W/2+x*R;c[1]=H/2-y*R;c[2]=z;c[3]=(z>0)||(x*x+y*y>1);return c}
+const C=[0,0,0,0];
+function drawGlobe(){
+ const R=Math.min(W,H)*(zoom==='leo'?0.36:0.072),g=gmst(simT);
+ cx.clearRect(0,0,W,H);
+ for(const s of stars){cx.fillStyle=`rgba(200,215,255,${0.15+s[2]*0.5})`;cx.fillRect(s[0],s[1],s[2]>0.9?1.6:1,s[2]>0.9?1.6:1)}
+ const gr=cx.createRadialGradient(W/2,H/2,R*0.9,W/2,H/2,R*1.25);gr.addColorStop(0,'rgba(80,160,255,0.28)');gr.addColorStop(1,'rgba(80,160,255,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(W/2,H/2,R*1.25,0,7);cx.fill();
+ const g2=cx.createRadialGradient(W/2-R*.35,H/2-R*.35,R*.1,W/2,H/2,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(W/2,H/2,R,0,7);cx.fill();
+ // night side shade
+ const sv=sunVec(simT),sl=Math.atan2(sv[2],Math.hypot(sv[0],sv[1]))/D2R,so=Math.atan2(sv[1],sv[0])/D2R;
+ const ds=R>60?Math.max(1.4,R/150):0.9;
+ for(const d of EARTH.dots){proj(d[1],d[0],1,R,C);if(C[2]<=0)continue;
+  const day=Math.sin(d[1]*D2R)*Math.sin(sl*D2R)+Math.cos(d[1]*D2R)*Math.cos(sl*D2R)*Math.cos((d[0]-so)*D2R);
+  cx.fillStyle=day>0?`rgba(150,195,255,${0.5+0.5*C[2]})`:`rgba(90,120,190,${0.35+0.4*C[2]})`;cx.fillRect(C[0]-ds/2,C[1]-ds/2,ds,ds)}
+ if(city){proj(city.lat,city.lon,1,R,C);if(C[2]>0){cx.strokeStyle='#ff7a2f';cx.lineWidth=2;cx.beginPath();cx.arc(C[0],C[1],6+3*Math.sin(performance.now()/300),0,7);cx.stroke();cx.fillStyle='#ff7a2f';cx.beginPath();cx.arc(C[0],C[1],3,0,7);cx.fill()}}
+ // satellites
+ const n=Math.min(SATS.length,revealN);
+ for(let k=0;k<n;k++){const s=SATS[k];prop(s,simT,g);const r=Math.hypot(s.x,s.y,s.z);const lat=Math.asin(s.z/r)/D2R,lon=Math.atan2(s.y,s.x)/D2R;proj(lat,lon,r/RE,R,C);
+  if(!C[3])continue;if(C[0]<-5||C[0]>W+5||C[1]<-5||C[1]>H+5)continue;
+  cx.fillStyle=GC[s.kind];cx.globalAlpha=C[2]>0?1:0.55;const sz=s.kind===0?1.6:2.2;cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz)}
+ cx.globalAlpha=1;
+ if(zoom==='all'){cx.fillStyle='#93a0b8';cx.font='12px Inter,sans-serif';cx.fillText('Geostationary ring, 35,786 km up',W/2+R*6.7,H/2-6)}
+}
+function tick(now){const dt=now-lastReal;lastReal=now;simT+=dt*speed;
+ if(drag===null&&!city&&!RM)lon0+=dt*0.004;
+ if(cityAnim){const k=Math.min(1,(now-cityAnim.t)/1400),e=k<.5?2*k*k:1-(-2*k+2)**2/2;lon0=cityAnim.l0+(cityAnim.l1-cityAnim.l0)*e;lat0=cityAnim.p0+(cityAnim.p1-cityAnim.p0)*e;if(k>=1)cityAnim=null}
+ drawGlobe();requestAnimationFrame(tick)}
+let cityAnim=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,lon0,lat0];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;lon0=drag[2]-(e.clientX-drag[0])*0.3;lat0=Math.max(-80,Math.min(80,drag[3]+(e.clientY-drag[1])*0.3))});
+const up=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+for(const b of document.querySelectorAll('#speed button'))b.onclick=()=>{speed=+b.dataset.s;if(speed===1)simT=Date.now();document.querySelectorAll('#speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+for(const b of document.querySelectorAll('#zoom button'))b.onclick=()=>{zoom=b.dataset.z;document.querySelectorAll('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+
+/* ---------- what's over me ---------- */
+const CITIES=[['New York',40.71,-74.01],['Seattle',47.61,-122.33],['San Francisco',37.77,-122.42],['Los Angeles',34.05,-118.24],['Chicago',41.88,-87.63],['Houston',29.76,-95.37],['Miami',25.76,-80.19],['Denver',39.74,-104.99],['Toronto',43.65,-79.38],['Mexico City',19.43,-99.13],['London',51.51,-0.13],['Paris',48.86,2.35],['Berlin',52.52,13.4],['Madrid',40.42,-3.7],['Lagos',6.52,3.38],['Nairobi',-1.29,36.82],['Cairo',30.04,31.24],['Dubai',25.2,55.27],['Mumbai',19.08,72.88],['Bengaluru',12.97,77.59],['Singapore',1.35,103.82],['Beijing',39.9,116.4],['Shanghai',31.23,121.47],['Seoul',37.57,126.98],['Tokyo',35.68,139.65],['Sydney',-33.87,151.21],['Auckland',-36.85,174.76],['São Paulo',-23.55,-46.63],['Buenos Aires',-34.6,-58.38],['Cape Canaveral',28.39,-80.6]];
+$('#city').innerHTML='<option value="" disabled selected>Pick a city</option>'+CITIES.map((c,i)=>`<option value="${i}">${esc(c[0])}</option>`).join('');
+function elev(s,ox,oy,oz){const dx=s.x-ox,dy=s.y-oy,dz=s.z-oz,d=Math.hypot(dx,dy,dz);return Math.asin((dx*ox+dy*oy+dz*oz)/(d*RE))/D2R}
+function ecef(s,g){const c=Math.cos(-g),sn=Math.sin(-g),x=s.x*c-s.y*sn,y=s.x*sn+s.y*c;s.x=x;s.y=y;return s}
+function obsVec(lat,lon){return [RE*Math.cos(lat*D2R)*Math.cos(lon*D2R),RE*Math.cos(lat*D2R)*Math.sin(lon*D2R),RE*Math.sin(lat*D2R)]}
+function sunlit(s,sv){const dot=s.x*sv[0]+s.y*sv[1]+s.z*sv[2];if(dot>0)return true;const px=s.x-dot*sv[0],py=s.y-dot*sv[1],pz=s.z-dot*sv[2];return Math.hypot(px,py,pz)>RE}
+function sgpRec(s){const r=s.rec;return satellite.json2satrec({OBJECT_NAME:r[0],OBJECT_ID:'',EPOCH:r[2],MEAN_MOTION:r[3],ECCENTRICITY:r[4],INCLINATION:r[5],RA_OF_ASC_NODE:r[6],ARG_OF_PERICENTER:r[7],MEAN_ANOMALY:r[8],EPHEMERIS_TYPE:0,CLASSIFICATION_TYPE:'U',NORAD_CAT_ID:r[1],ELEMENT_SET_NO:999,REV_AT_EPOCH:0,BSTAR:r[9],MEAN_MOTION_DOT:r[10],MEAN_MOTION_DDOT:r[11]})}
+function sgpAt(rec,t,o){const p=satellite.propagate(rec,new Date(t));const e=p&&p.position;if(!e)return null;const g=gmst(t),c=Math.cos(-g),sn=Math.sin(-g);o.x=e.x*c-e.y*sn;o.y=e.x*sn+e.y*c;o.z=e.z;return o}
+function passes(s,lat,lon,t0){const [ox,oy,oz]=obsVec(lat,lon),out=[],rec=sgpRec(s),q={x:0,y:0,z:0};let inP=null;
+ for(let t=t0;t<t0+86400000;t+=20000){if(!sgpAt(rec,t,q))break;const el=elev(q,ox,oy,oz);
+  if(el>10){const sv=sunVec(t),sunEl=Math.asin((sv[0]*ox+sv[1]*oy+sv[2]*oz)/RE)/D2R,vis=sunlit(q,sv)&&sunEl<-6;
+   if(!inP)inP={t,max:el,vis:false};if(el>inP.max)inP.max=el;inP.vis=inP.vis||vis}
+  else if(inP){out.push(inP);inP=null;if(out.length>=3)break}}
+ return out}
+function overNow(lat,lon){const [ox,oy,oz]=obsVec(lat,lon),t=Date.now(),g=gmst(t);let sl=0,other=0;
+ for(const s of SATS){prop(s,t,g);ecef(s,0);if(elev(s,ox,oy,oz)>10){s.kind===0?sl++:other++}}return {sl,other}}
+const tf=new Intl.DateTimeFormat([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+function showCity(){const c=CITIES[+$('#city').value];city={lat:c[1],lon:c[2]};cityAnim={t:performance.now(),l0:lon0,l1:c[2],p0:lat0,p1:Math.max(-60,Math.min(60,c[1]))};
+ zoom='leo';document.querySelectorAll('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.z==='leo'));
+ const o=overNow(c[1],c[2]);const named=[25544,48274,20580],nice={25544:'Space Station (ISS)',48274:'China\'s Tiangong station',20580:'Hubble telescope'};
+ let rows='';for(const nm of named){const s=SATS.find(x=>x.id===nm);if(!s)continue;const p=passes(s,c[1],c[2],Date.now());
+  if(!p.length){rows+=`<div class="row"><b>${esc(nice[nm])}</b><span class="dim">No pass in the next 24 hours</span></div>`;continue}
+  const v=p.find(x=>x.vis)||p[0];rows+=`<div class="row"><b>${esc(nice[nm])}</b><span>${esc(tf.format(new Date(v.t)))} &middot; ${Math.round(v.max)}&deg; high <span class="tag ${v.vis?'vis':''}">${v.vis?'Visible to the eye':'Not visible (daylight or shadow)'}</span></span></div>`}
+ $('#over').innerHTML=`<div class="sm dim">Above ${esc(c[0])} right now (higher than 10&deg; over the horizon)</div><div style="display:flex;gap:28px;margin:6px 0 10px"><div><div class="num" style="font-size:34px;color:#f2f5ff">${fmt(o.sl)}</div><div class="sm dim">Starlink</div></div><div><div class="num" style="font-size:34px;color:var(--cyan)">${fmt(o.other)}</div><div class="sm dim">everything else</div></div></div><div class="sm dim" style="margin-bottom:4px">Next passes, your local time</div>${rows}`}
+$('#city').addEventListener('change',showCity);
+
+/* ---------- intro ---------- */
+function intro(done){if(RM){done();return}const el=$('#intro'),iy=$('#iy'),ic=$('#ic');let stop=false;
+ const fin=()=>{if(stop)return;stop=true;revealN=Infinity;el.classList.add('gone');done()};$('#skip').onclick=fin;
+ const t0=performance.now(),D=4200,caps=[[1957,'One satellite.'],[1969,'People walk on the Moon.'],[1991,'The Soviet Union ends.'],[2004,'Launches sink to a 40-year low.'],[2019,'Starlink begins.'],[LAST,'']];
+ (function f(now){if(stop)return;const k=Math.min(1,(now-t0)/D),e=k*k,y=Math.round(1957+e*(LAST-1957));iy.textContent=y;const cap=caps.filter(c=>c[0]<=y).pop();ic.textContent=cap?cap[1]:'';
+  revealN=SATS.findIndex(s=>s.yr>y);if(revealN<0)revealN=SATS.length;if(k>0.82)el.style.opacity=String(1-(k-0.82)/0.18);if(k<1)requestAnimationFrame(f);else fin()})(t0)}
+
+/* ---------- launch race ---------- */
+const ERAS=[[1957,1969,'Space race','The Soviet Union and the US race to orbit, then to the Moon.','Space race'],[1970,1991,'Soviet workhorse years','The USSR flies about three of every four launches on Earth, many of them short-lived spy satellites.','Soviet years'],[1992,2015,'The long lull','After the Soviet collapse, launches drop by about a third from the Cold War pace and stay there for 20 years.','Long lull'],[2016,2019,'Rockets start landing','SpaceX reflies its first used booster in 2017. Cheaper flights change the math.','Landing'],[2020,9999,'The constellation boom','Starlink, OneWeb and China\'s new networks need thousands of satellites. Launches triple.','Boom']];
+let yr=1957,playing=false,ptimer=null;
+const sc=$('#streaks'),sx=sc.getContext('2d');let SW=0,SH=0,shots=[];
+function ssize(){const d=Math.min(2,devicePixelRatio||1);SW=sc.clientWidth;SH=sc.clientHeight;sc.width=SW*d;sc.height=SH*d;sx.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(ssize).observe(sc);
+function drawMap(){const s=LAUNCH.sites[yr]||[];const maxn=Math.max(1,...s.map(x=>x[2]));
+ $('#map').innerHTML=`<path d="${EARTH.path}" fill="#16213a" stroke="#22304f" stroke-width=".3"/>`+s.map(x=>`<circle cx="${x[0]+180}" cy="${90-x[1]}" r="${(1+3*Math.sqrt(x[2]/maxn)).toFixed(2)}" fill="#ff7a2f" fill-opacity=".35"/>`).join('')}
+function fire(){const s=LAUNCH.sites[yr]||[];for(const x of s){const k=Math.min(x[2],40);for(let j=0;j<k;j++)shots.push({x:(x[0]+180)/360,y:(90-x[1])/180,t:performance.now()+Math.random()*650,h:0.25+Math.random()*0.25,dx:(Math.random()-.5)*0.04})}}
+function streakLoop(now){sx.clearRect(0,0,SW,SH);shots=shots.filter(s=>now-s.t<900);
+ for(const s of shots){const k=(now-s.t)/900;if(k<0)continue;const x0=s.x*SW,y0=s.y*SH,x1=x0+s.dx*SW*k,y1=y0-s.h*SH*k;
+  const g=sx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(255,122,47,0)');g.addColorStop(1,`rgba(255,200,150,${1-k})`);sx.strokeStyle=g;sx.lineWidth=1.6;sx.beginPath();sx.moveTo(x0,y0);sx.lineTo(x1,y1);sx.stroke();
+  sx.fillStyle=`rgba(255,240,220,${1-k})`;sx.fillRect(x1-1,y1-1,2.4,2.4)}
+ requestAnimationFrame(streakLoop)}
+function setYear(y,anim){yr=y;const i=y-1957,tot=LAUNCH.groups.reduce((a,g)=>a+LAUNCH.series[g][i],0),f=LAUNCH.fails[i];
+ $('#ybig').textContent=y;$('#scrub').value=y;
+ $('#ysub').innerHTML=`<b>${fmt(tot)}</b> orbital launch attempts${f?` &middot; ${f} failed`:''}${y===LAST?' &middot; so far':''}`;
+ const e=ERAS.find(e=>y>=e[0]&&y<=e[1]);$('#era').innerHTML=`<div class="k">${e[0]} to ${e[1]>=LAST?'now':e[1]}</div><div class="t">${esc(e[2])}</div><div class="dim sm">${esc(e[3])}</div>`;
+ const top=LAUNCH.top[y]||[],mx=Math.max(1,...top.map(t=>t[1]));
+ $('#bars').innerHTML=top.map(t=>`<div class="bar"><span class="n">${esc(t[0])}</span><span class="tr"><span class="fill" style="display:block;width:${(100*t[1]/mx).toFixed(1)}%;background:${t[0]==='SpaceX'?'#f2f5ff':'#ff7a2f'}"></span></span><span class="v">${t[1]}</span></div>`).join('');
+ drawMap();if(anim)fire();drawArea()}
+function play(){if(playing){playing=false;clearTimeout(ptimer);$('#play').innerHTML='&#9654; Play';return}
+ playing=true;$('#play').innerHTML='&#10074;&#10074; Pause';if(yr>=LAST)setYear(1957,true);
+ (function step(){if(!playing)return;if(yr>=LAST){playing=false;$('#play').innerHTML='&#8635; Replay';return}setYear(yr+1,true);ptimer=setTimeout(step,yr<1992?380:yr<2016?240:700)})()}
+$('#play').onclick=play;$('#scrub').oninput=e=>{playing=false;$('#play').innerHTML='&#9654; Play';setYear(+e.target.value,true)};
+function drawArea(){if(!LAUNCH)return;const s=$("#area"),Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd)return;const narrow=Wd<520,m={l:narrow?30:44,r:narrow?8:120,t:12,b:26},iw=Wd-m.l-m.r,ih=Hd-m.t-m.b;
+ const Y=LAUNCH.years,G=LAUNCH.groups,tot=Y.map((_,i)=>G.reduce((a,g)=>a+LAUNCH.series[g][i],0)),mx=Math.ceil(Math.max(...tot)/100)*100;
+ const X=y=>m.l+(y-1957)/(LAST-1957)*iw,Yv=v=>m.t+ih-v/mx*ih;
+ let h='';for(const e of ERAS){h+=`<rect x="${X(e[0]-.5)}" y="${m.t}" width="${X(Math.min(e[1],LAST)+.5)-X(e[0]-.5)}" height="${ih}" fill="${ERAS.indexOf(e)%2?'#0c1426':'#08101f'}"/>`;if(!narrow||e[1]-e[0]>10)h+=`<text x="${X(e[0]-.5)+4}" y="${m.t+13}" font-size="11" fill="#93a0b8">${esc(e[4])}</text>`}
+ for(let v=0;v<=mx;v+=narrow?200:100){h+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="#1a2338"/><text x="${m.l-6}" y="${Yv(v)+4}" font-size="11" fill="#93a0b8" text-anchor="end">${v}</text>`}
+ let base=Y.map(()=>0);const lab=[];
+ for(const g of G){const top=Y.map((_,i)=>base[i]+LAUNCH.series[g][i]);
+  const d='M'+Y.map((y,i)=>`${X(y).toFixed(1)},${Yv(top[i]).toFixed(1)}`).join('L')+'L'+Y.map((y,i)=>`${X(y).toFixed(1)},${Yv(base[i]).toFixed(1)}`).reverse().join('L')+'Z';
+  h+=`<path d="${d}" fill="${GROUPC[g]}" fill-opacity=".85"/>`;const i=Y.length-2;if(LAUNCH.series[g][i]>=12)lab.push([g,(Yv(top[i])+Yv(base[i]))/2]);base=top}
+ if(!narrow){let last=-99;for(const l of lab.sort((a,b)=>a[1]-b[1])){const y=Math.max(l[1],last+13);last=y;h+=`<text x="${m.l+iw+6}" y="${y+4}" font-size="12" fill="${GROUPC[l[0]]}">${esc(l[0])}</text>`}}
+ for(const y of (narrow?[1960,1990,LAST]:[1960,1970,1980,1990,2000,2010,2020]))h+=`<text x="${X(y)}" y="${Hd-6}" font-size="11" fill="#93a0b8" text-anchor="middle">${y}</text>`;
+ h+=`<line x1="${X(yr)}" x2="${X(yr)}" y1="${m.t}" y2="${m.t+ih}" stroke="#ff7a2f" stroke-width="2"/><circle cx="${X(yr)}" cy="${Yv(tot[yr-1957])}" r="4" fill="#ff7a2f"/>`;
+ h+=`<text x="${m.l+4}" y="${m.t+ih-6}" font-size="11" fill="#93a0b8">Launches per year</text>`;
+ s.innerHTML=h;s.onclick=ev=>{const r=s.getBoundingClientRect(),y=Math.round(1957+(ev.clientX-r.left-m.l)/iw*(LAST-1957));if(y>=1957&&y<=LAST){playing=false;$('#play').innerHTML='&#9654; Play';setYear(y,true)}}}
+new ResizeObserver(drawArea).observe($('#areaBox'));
+
+/* ---------- plates ---------- */
+function plates(){
+ const R=LAUNCH.reuse;$('#waf').innerHTML=[LY-8,LY-6,LY-4,LY-2,LY].map(y=>{const {flights:n,reflown:r}=R[y]||{flights:0,reflown:0};return `<div class="wrow"><b>${y}</b><div class="cells">${Array.from({length:n},(_,i)=>`<i class="${i<r?'r':''}"></i>`).join('')}</div><span class="lab dim">${r} of ${n} reflown</span></div>`}).join('');
+ const drawPay=()=>{const s=$('#pay'),Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd)return;const m={l:44,r:10,t:16,b:24},iw=Wd-m.l-m.r,ih=Hd-m.t-m.b,y0=2000,ys=LAUNCH.years.filter(y=>y>=y0),mx=Math.ceil(Math.max(...LAUNCH.payloads)/2500)*2500,bw=iw/ys.length;
+  let h='';for(const v of [0,mx/2,mx])h+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih-v/mx*ih}" y2="${m.t+ih-v/mx*ih}" stroke="#1a2338"/><text x="${m.l-6}" y="${m.t+ih-v/mx*ih+4}" font-size="11" fill="#93a0b8" text-anchor="end">${fmt(v)}</text>`;
+  ys.forEach((y,k)=>{const i=y-1957,p=LAUNCH.payloads[i],sl=LAUNCH.starlink[i],x=m.l+k*bw+1,w=Math.max(1,bw-2);h+=`<rect x="${x}" y="${m.t+ih-(p-sl)/mx*ih}" width="${w}" height="${(p-sl)/mx*ih}" fill="#5aa9ff"/><rect x="${x}" y="${m.t+ih-p/mx*ih}" width="${w}" height="${sl/mx*ih}" fill="#f2f5ff"/>`;
+   if(y===2019||y===LY)h+=`<text x="${x+w/2}" y="${m.t+ih-p/mx*ih-5}" font-size="12" fill="#e9eef8" text-anchor="middle">${fmt(p)}</text>`;if(y%5===0)h+=`<text x="${x+w/2}" y="${Hd-6}" font-size="11" fill="#93a0b8" text-anchor="middle">${y}</text>`});
+  s.innerHTML=h};new ResizeObserver(drawPay).observe($('#payBox'));
+ const fl=LAUNCH.first.map(f=>[f.code,f.date,f.country]);
+ const drawClub=()=>{const s=$('#clubSvg'),Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd)return;const m={l:10,r:10},X=y=>m.l+(y-1957)/(LAST-1957)*(Wd-m.l-m.r),mid=Hd/2;
+  let h=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${mid}" y2="${mid}" stroke="#2a3550" stroke-width="2"/>`;
+  fl.forEach((f,k)=>{const y=+f[1].slice(0,4)+(+f[1].slice(5,7)-1)/12,x=X(y),up=k%2===0,lvl=Math.floor(k/2)%3,ly=up?mid-30-lvl*34:mid+38+lvl*34;
+   h+=`<line x1="${x}" x2="${x}" y1="${mid}" y2="${ly+(up?6:-14)}" stroke="#2a3550"/><circle cx="${x}" cy="${mid}" r="5" fill="#ff7a2f"/><text x="${x}" y="${ly}" font-size="12" fill="#e9eef8" text-anchor="${x>Wd*0.8?'end':x<Wd*0.15?'start':'middle'}">${esc(f[2])} <tspan fill="#93a0b8">${f[1].slice(0,4)}</tspan></text>`});
+  s.innerHTML=h};new ResizeObserver(drawClub).observe($('#clubBox'));
+}
+
+/* ---------- reveal on scroll ---------- */
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}},{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+let autoPlayed=false;const io2=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!autoPlayed&&!RM){autoPlayed=true;play()}},{threshold:.45});
+
+/* ---------- freshness ---------- */
+function freshness(meta){const age=(Date.now()-Date.parse(meta.built_at))/3600000,el=$('#fresh');
+ const ago=age<1.5?'within the last hour':age<36?`${Math.round(age)} hours ago`:`${Math.round(age/24)} days ago`;
+ if(age>24*7){el.innerHTML=`<span class="tag vis">Data delayed</span> Orbits last updated ${ago}, so positions on the globe are approximate.`;document.querySelector('#hero h1').firstChild.textContent='working satellites were circling Earth at the last update. '}
+ else if(age>24){el.innerHTML=`<span class="tag vis">Data delayed</span> Orbits updated ${ago}. Positions calculated live in your browser.`}
+ else el.textContent=`Orbits updated ${ago}. Positions calculated live in your browser.`}
+
+/* ---------- load ---------- */
+Promise.all(['earth.json','launches.json','elements.json','meta.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta])=>{
+ EARTH=e;LAUNCH=l;LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);freshness(meta);
+ $('#scrub').max=LAST;
+ size();ssize();revealN=0;requestAnimationFrame(t=>{lastReal=t;tick(t)});requestAnimationFrame(streakLoop);
+ setYear(1957,false);plates();io2.observe($('.mapBox'));
+ intro(()=>{});
+}).catch(err=>{document.querySelector('#over').textContent='Data failed to load: '+err.message});
+
+}

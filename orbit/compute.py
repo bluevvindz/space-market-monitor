@@ -1,0 +1,218 @@
+"""Turn the raw catalogs into the figures the site shows. Pure functions of the raw tables."""
+from __future__ import annotations
+
+import datetime as dt
+import math
+
+import pandas as pd
+
+from orbit.core import table_root, utcnow
+
+FIRST_YEAR = 1957
+GROUPS = ["SpaceX", "Other US", "USSR / Russia", "China", "Europe", "Japan", "India", "Rocket Lab", "Others"]
+EUROPE = {"F", "D", "I", "UK", "E", "EU", "I-ESA", "I-ELDO", "F-ESA"}
+# Readable names for the launch providers GCAT codes. Several Cold War codes are the same organization.
+NICE = {"SPX": "SpaceX", "CALT": "CALT (China)", "SAST": "SAST (China)", "FKA": "Roscosmos", "AE": "Arianespace",
+        "ULAL": "ULA", "RLABN": "Rocket Lab", "ISRO": "ISRO (India)", "XIDO": "Galactic Energy", "ZHSH": "China Rocket Co.",
+        "JAXA": "JAXA", "MHI": "Mitsubishi", "RVSN": "Soviet military", "UNKS": "Soviet space forces", "VKS RVSN": "Soviet military",
+        "KVR": "Soviet military", "MVS": "Soviet military", "RVSN RF": "Russian military", "UNKS RF": "Russian space forces",
+        "VVKO": "Russian space forces", "VKS": "Russian space forces", "RAKA": "Russian space agency", "NASA": "NASA",
+        "GSFC": "NASA", "JSC": "NASA", "LERC": "NASA", "MSFC": "NASA", "LARC": "NASA", "MSC": "NASA", "KSC": "NASA",
+        "USAF": "US Air Force", "SAMSO": "US Air Force", "SSD": "US Air Force", "SD": "US Air Force", "BMD": "US Air Force",
+        "SMC": "US Air Force", "AFSC": "US Air Force", "ABMA": "US Army", "NRL": "US Navy", "NOTS": "US Navy",
+        "NASDA": "Japan (NASDA)", "ISAS": "Japan (ISAS)", "CGWIC": "China Great Wall", "CNES": "France (CNES)",
+        "MDSSC": "McDonnell Douglas", "BOEING": "Boeing", "LMA": "Lockheed Martin", "GDCLS": "General Dynamics",
+        "MMCLS": "Martin Marietta", "MMA": "Martin Marietta", "OSC": "Orbital Sciences", "KHRU": "Khrunichev",
+        "ILS": "ILS", "ADCOM": "US Air Force", "SAC": "US Air Force", "SEALAUNCH": "Sea Launch", "CECLES": "Europe (ELDO)"}
+COUNTRY = {"SU": "Soviet Union", "US": "United States", "F": "France", "J": "Japan", "CN": "China", "UK": "United Kingdom",
+           "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "D": "Germany"}
+ACTIVE_CODES = {"+", "P", "B", "S", "X"}   # CelesTrak: operational, partly, backup, spare, extended mission
+
+
+def _read(table: str) -> pd.DataFrame:
+    return pd.read_parquet(table_root(table) / "data.parquet")
+
+
+def provider_name(code: str, orgs: dict[str, str]) -> str:
+    code = (code or "").split("/")[0].strip()
+    name = orgs.get(code, code)
+    for cand in [code, *code.replace("-", " ").split(), name, *name.replace("-", " ").split()]:
+        if cand.upper() in NICE:
+            return NICE[cand.upper()]
+        if cand in NICE:
+            return NICE[cand]
+    return name
+
+
+def group(state: str, agency: str) -> str:
+    a = (agency or "").split("/")[0]
+    if a == "SPX":
+        return "SpaceX"
+    if state == "US":
+        return "Other US"
+    if state in ("SU", "RU"):
+        return "USSR / Russia"
+    if state == "CN":
+        return "China"
+    if state in EUROPE or a in ("AE", "ESA"):
+        return "Europe"
+    if state == "J":
+        return "Japan"
+    if state == "IN":
+        return "India"
+    if a == "RLABN" or state == "NZ":
+        return "Rocket Lab"
+    return "Others"
+
+
+def launches() -> dict:
+    L = _read("gcat_launchlog")
+    L = L[L.Launch_Date.notna() & L.Launch_Code.notna()].copy()
+    L["dt"] = pd.to_datetime(L.Launch_Date.str[:11].str.replace(r"\s+", " ", regex=True), format="%Y %b %d", errors="coerce")
+    L = L[L.dt.notna()]
+    orb = L[L.Launch_Code.str.startswith("O")].copy()
+    la = orb.drop_duplicates("Launch_Tag").copy()
+    la["yr"] = la.dt.dt.year
+    la["ok"] = la.Launch_Code.str.startswith("OS")
+    la["g"] = [group(s, a) for s, a in zip(la.LVState.fillna(""), la.Agency.fillna(""))]
+    last = la.dt.max()
+    years = list(range(FIRST_YEAR, int(last.year) + 1))
+    pv = la.pivot_table(index="yr", columns="g", values="ok", aggfunc="size", fill_value=0).reindex(years, fill_value=0)
+    fails = la[~la.ok].groupby("yr").size().reindex(years, fill_value=0)
+    O = _read("gcat_orgs")
+    orgs = dict(zip(O.Code, O.ShortName))
+    top = {}
+    for y in years:
+        c: dict[str, int] = {}
+        for code, n in la[la.yr == y].Agency.value_counts().items():
+            k = provider_name(code, orgs)
+            c[k] = c.get(k, 0) + int(n)
+        top[str(y)] = [[k, v] for k, v in sorted(c.items(), key=lambda kv: -kv[1])[:5]]
+    S = _read("gcat_sites").drop_duplicates("Site")
+    S["lon"] = pd.to_numeric(S.Longitude, errors="coerce")
+    S["lat"] = pd.to_numeric(S.Latitude, errors="coerce")
+    ls = la.groupby(["yr", "Launch_Site"]).size().reset_index(name="n").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site")
+    ls = ls.dropna(subset=["lon", "lat"])
+    sites = {str(int(y)): [[round(r.lon, 1), round(r.lat, 1), int(r.n)] for r in g.itertuples()] for y, g in ls.groupby("yr")}
+    f9 = la[la.LV_Type.fillna("").str.startswith("Falcon")].copy()
+    f9["b"] = pd.to_numeric(f9.Flight_ID.fillna("").str.extract(r"B\d{4}\.(\d+)")[0], errors="coerce")
+    reuse = {str(int(y)): {"flights": int(len(g)), "reflown": int((g.b > 1).sum()),
+                           "max_booster_flight": int(g.b.max()) if g.b.notna().any() else 0}
+             for y, g in f9.groupby("yr") if y >= 2010}
+    pl = orb[orb.Type.fillna("").str.startswith("P")].copy()
+    pl["yr"] = pl.dt.dt.year
+    payloads = pl.groupby("yr").size().reindex(years, fill_value=0)
+    starlink = pl[pl.Name.fillna("").str.startswith("Starlink")].groupby("yr").size().reindex(years, fill_value=0)
+    first = la[la.ok].sort_values("dt").drop_duplicates("LVState")
+    first = [{"code": r.LVState, "country": COUNTRY[r.LVState], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
+             for r in first.itertuples() if r.LVState in COUNTRY]
+    tot = pv.sum(axis=1)
+    ok_by_year = la[la.ok].groupby("yr").size().reindex(years, fill_value=0)
+    return {"through": last.strftime("%Y-%m-%d"), "groups": GROUPS, "years": years,
+            "series": {g: [int(pv.loc[y].get(g, 0)) for y in years] for g in GROUPS},
+            "totals": [int(tot[y]) for y in years], "successes": [int(ok_by_year[y]) for y in years],
+            "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse,
+            "payloads": [int(payloads[y]) for y in years], "starlink": [int(starlink[y]) for y in years],
+            "first": first, "total_attempts": int(tot.sum())}
+
+
+def kind_of(name: str, mean_motion: float) -> int:
+    """0 Starlink, 1 OneWeb, 2 other low orbit, 3 navigation/medium orbit, 4 geostationary-ish."""
+    if name.startswith("STARLINK"):
+        return 0
+    if name.startswith("ONEWEB"):
+        return 1
+    if mean_motion < 1.1:
+        return 4
+    if mean_motion < 3:
+        return 3
+    return 2
+
+
+def satellites() -> dict:
+    sat = _read("celestrak_satcat")
+    gp = _read("celestrak_gp")
+    active = sat[sat.OPS_STATUS_CODE.isin(ACTIVE_CODES) & (sat.DECAY_DATE.fillna("") == "")]
+    n_active = int(len(active))
+    n_starlink = int(active.OBJECT_NAME.str.startswith("STARLINK").sum())
+    n_oneweb = int(active.OBJECT_NAME.str.startswith("ONEWEB").sum())
+    owners = active.OWNER.value_counts().head(12)
+    ly = dict(zip(sat.NORAD_CAT_ID.astype(str), sat.LAUNCH_DATE.str[:4]))
+    recs, epochs = [], []
+    for r in gp.itertuples():
+        mm = float(r.MEAN_MOTION)
+        y = ly.get(str(r.NORAD_CAT_ID), "")
+        recs.append([r.OBJECT_NAME.strip(), int(r.NORAD_CAT_ID), r.EPOCH[:23], round(mm, 8), round(float(r.ECCENTRICITY), 7),
+                     round(float(r.INCLINATION), 4), round(float(r.RA_OF_ASC_NODE), 4), round(float(r.ARG_OF_PERICENTER), 4),
+                     round(float(r.MEAN_ANOMALY), 4), float(r.BSTAR), float(r.MEAN_MOTION_DOT), float(r.MEAN_MOTION_DDOT),
+                     kind_of(r.OBJECT_NAME.strip(), mm), int(y) if y.isdigit() else None])
+        epochs.append(r.EPOCH)
+    ep = pd.to_datetime(pd.Series(epochs), utc=True, errors="coerce")
+    age_days = (pd.Timestamp(utcnow()) - ep).dt.total_seconds() / 86400
+    # COSPAR ids number each year's successful orbital launches (1998-067 = 67th of 1998): an independent count
+    ids = sat.OBJECT_ID.str.extract(r"^(\d{4})-(\d{3})")
+    ids = ids.dropna().astype(int)
+    cospar = ids.groupby(0)[1].max().to_dict()
+    return {"active": n_active, "starlink": n_starlink, "oneweb": n_oneweb, "starlink_share": round(n_starlink / n_active, 4),
+            "owners": [[k, int(v)] for k, v in owners.items()], "gp_count": int(len(gp)),
+            "epoch_age_days_median": round(float(age_days.median()), 2), "newest_epoch": str(ep.max()),
+            "elements": recs, "cospar_launches_by_year": {str(k): int(v) for k, v in cospar.items()}}
+
+
+def iss_check(elements: list) -> dict | None:
+    """Distance between our SGP4 ISS position and an independent live fix at the same moment."""
+    p = table_root("iss_now") / "data.parquet"
+    if not p.exists():
+        return None
+    fix = pd.read_parquet(p).iloc[0]
+    iss = next((e for e in elements if e[1] == 25544), None)
+    if iss is None:
+        return {"error": "ISS (25544) missing from the active element sets"}
+    when = dt.datetime.fromtimestamp(int(fix.timestamp), dt.UTC)
+    lat, lon = sgp4_latlon(iss, when)
+    d = great_circle_km(lat, lon, float(fix.latitude), float(fix.longitude))
+    return {"at": when.isoformat(), "ours": [round(lat, 2), round(lon, 2)],
+            "theirs": [round(float(fix.latitude), 2), round(float(fix.longitude), 2)], "distance_km": round(d, 1),
+            "fix_age_hours": round((utcnow() - when).total_seconds() / 3600, 2)}
+
+
+def satrec(e: list):
+    """SGP4 state from one compact element record (CelesTrak OMM fields), via sgp4's own OMM loader."""
+    from sgp4 import omm
+    from sgp4.api import Satrec
+
+    fields = {"OBJECT_NAME": e[0], "NORAD_CAT_ID": str(e[1]), "EPOCH": e[2] if "." in e[2] else e[2] + ".0", "MEAN_MOTION": str(e[3]),
+              "ECCENTRICITY": str(e[4]), "INCLINATION": str(e[5]), "RA_OF_ASC_NODE": str(e[6]),
+              "ARG_OF_PERICENTER": str(e[7]), "MEAN_ANOMALY": str(e[8]), "BSTAR": str(e[9]),
+              "MEAN_MOTION_DOT": str(e[10]), "MEAN_MOTION_DDOT": str(e[11]), "EPHEMERIS_TYPE": "0",
+              "CLASSIFICATION_TYPE": "U", "ELEMENT_SET_NO": "999", "REV_AT_EPOCH": "0", "OBJECT_ID": ""}
+    s = Satrec()
+    omm.initialize(s, fields)
+    return s
+
+
+def sgp4_latlon(e: list, when: dt.datetime) -> tuple[float, float]:
+    from sgp4.api import jday
+
+    s = satrec(e)
+    jd, fr = jday(when.year, when.month, when.day, when.hour, when.minute, when.second + when.microsecond / 1e6)
+    err, r, _ = s.sgp4(jd, fr)
+    if err:
+        raise ValueError(f"sgp4 error {err}")
+    t = (jd - 2451545.0) + fr
+    gmst = math.radians((280.46061837 + 360.98564736629 * t) % 360)
+    x, y, z = r
+    lon = (math.degrees(math.atan2(y, x) - gmst) + 540) % 360 - 180
+    lat = math.degrees(math.atan2(z, math.hypot(x, y)))
+    return lat, lon
+
+
+def great_circle_km(a1, o1, a2, o2) -> float:
+    p1, p2, dl = math.radians(a1), math.radians(a2), math.radians(o2 - o1)
+    c = math.sin(p1) * math.sin(p2) + math.cos(p1) * math.cos(p2) * math.cos(dl)
+    return 6371.0 * math.acos(max(-1.0, min(1.0, c)))
+
+
+def build() -> dict:
+    sats = satellites()
+    return {"launches": launches(), "satellites": sats, "iss": iss_check(sats["elements"]), "built_at": utcnow().isoformat()}

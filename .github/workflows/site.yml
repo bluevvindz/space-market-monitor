@@ -1,0 +1,50 @@
+name: site
+
+# Builds the static site from the latest data branch and deploys it to GitHub Pages.
+# Dispatched by every pipeline run on main; also runs when site code changes on main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/site.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the data branch
+        run: |
+          git fetch --depth 1 origin data
+          git worktree add data FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: site/package-lock.json}
+      - name: Build and check claims
+        env:
+          ORBIT_DATA_DIR: ${{ github.workspace }}/data
+        run: |
+          cd site
+          npm ci
+          node scripts/check-claims.mjs
+          node scripts/build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site/dist}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

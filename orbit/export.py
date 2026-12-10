@@ -1,0 +1,34 @@
+"""Write the public files the site reads: data/public/v1/*.json. Derived figures plus the compact element sets."""
+from __future__ import annotations
+
+import json
+
+from orbit.core import public_dir, utcnow
+
+ATTRIBUTION = ("Launches: GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. "
+               "Satellites and orbits: CelesTrak (celestrak.org).")
+
+
+def _write(name: str, obj) -> None:
+    p = public_dir() / name
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, separators=(",", ":"), default=str))
+    tmp.replace(p)
+
+
+def export(result: dict) -> dict:
+    S = dict(result["satellites"])
+    elements = S.pop("elements")
+    _write("launches.json", result["launches"])
+    _write("satellites.json", S)
+    _write("elements.json", elements)
+    _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
+                         "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"),
+                         "attribution": ATTRIBUTION})
+    return {"launch_years": len(result["launches"]["years"]), "elements": len(elements)}
+
+
+def write_status(report: dict) -> None:
+    status = {k: report.get(k) for k in ("run_at", "status", "gate", "published", "failed_sources", "stale")}
+    status["sources"] = {k: {kk: v.get(kk) for kk in ("status", "rows")} for k, v in (report.get("ingest") or {}).items()}
+    (public_dir() / "status.json").write_text(json.dumps(status, indent=2, default=str))
