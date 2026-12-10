@@ -65,6 +65,8 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 .tag.vis{background:#3a2412;color:var(--orange)}
 .clock{font-variant-numeric:tabular-nums}
 .glass{position:absolute;background:#0a0f1ccc;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}
+#zctl{left:8px;top:8px;padding:4px;display:flex;gap:4px}#zctl button{background:#16213a;color:#e6ecff;border:1px solid var(--line);border-radius:9px;min-width:34px;height:34px;font-size:18px;cursor:pointer}#zctl button:disabled{opacity:.35;cursor:default}#zctl #zreset{font-size:13px;padding:0 10px}#shown{position:absolute;left:14px;top:56px;pointer-events:none}#shown b{color:#e6ecff}
+#nextL{max-width:min(300px,62%)}#nextL .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nextL{top:8px;right:8px;text-align:right}#nextL .cd{font-size:26px;color:var(--cyan);font-variant-numeric:tabular-nums;line-height:1.2}
 #launchCap{left:8px;bottom:8px;max-width:min(360px,80%)}
 .linkbtn{background:none;border:0;color:var(--cyan);cursor:pointer;text-decoration:underline;padding:0 0 0 6px;min-height:0}
@@ -120,8 +122,8 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="big num" id="activeN">{{ACTIVE}}</div>
     <h1>working satellites are circling Earth right now. <span data-claim="starlink-share">{{STARLINK_PHRASE}}</span></h1>
     <div class="sm dim" id="fresh">Orbits updated {{ORBITS_UPDATED}}. Positions calculated live in your browser.</div>
-    <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet.</p>
-    <div class="legend"><span><i style="background:#f2f5ff"></i>Starlink</span><span><i style="background:#7fe3ff"></i>OneWeb</span><span><i style="background:#ffb020"></i>Other low orbit</span><span><i style="background:#3ed6a8"></i>GPS and other navigation</span><span><i style="background:#ff5a8a"></i>Geostationary</span></div>
+    <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet, pinch or press + to zoom in.</p>
+    <div class="legend"><span><i style="background:#8fa6c9;opacity:.7"></i>Starlink (dimmed)</span><span><i style="background:#7fe3ff"></i>OneWeb</span><span><i style="background:#ffb020"></i>Other low orbit</span><span><i style="background:#3ed6a8"></i>GPS and other navigation</span><span><i style="background:#ff5a8a"></i>Geostationary</span><span><b id="shownN" class="num" style="color:#e6ecff"></b> dots on the globe</span></div>
     <div class="ctl">
       <label class="sm dim" for="city">What's over</label>
       <select id="city" class="primary"></select>
@@ -129,7 +131,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="ctl"><span class="sm dim">Time</span><div class="seg" id="speed"><button aria-pressed="true" data-s="1">Live</button><button aria-pressed="false" data-s="120">2 min/s</button><button aria-pressed="false" data-s="1200">20 min/s</button></div><div class="seg" id="zoom"><button aria-pressed="true" data-z="leo">Low orbit</button><button aria-pressed="false" data-z="all">All orbits</button></div></div>
     <div id="over" aria-live="polite"></div>
   </div>
-  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="nextL" class="glass" hidden></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
+  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="nextL" class="glass" hidden></div><div id="zctl" class="glass"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>&minus;</button><button id="zreset" hidden>Reset</button></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
 </section>
 
 <section id="race" class="band">

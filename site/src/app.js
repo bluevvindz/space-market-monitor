@@ -4,7 +4,7 @@ const satellite = { json2satrec, propagate };
 {
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GC=['#f2f5ff','#7fe3ff','#ffb020','#3ed6a8','#ff5a8a'];
+const GC=['#8fa6c9','#7fe3ff','#ffb020','#3ed6a8','#ff5a8a'];
 const GROUPC={'SpaceX':'#f2f5ff','Other US':'#5aa9ff','USSR / Russia':'#ff5a4e','China':'#ffb020','Europe':'#9d8bff','Japan':'#ff8fc8','India':'#3ed6a8','Rocket Lab':'#9aa6bb','Others':'#55607a'};
 const fmt=n=>n.toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +23,7 @@ function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D
 
 /* ---------- globe ---------- */
 const cv=$('#globe'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
-let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[];
+let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
  stars=Array.from({length:220},()=>[Math.random()*W,Math.random()*H,Math.random()])}
 new ResizeObserver(size).observe(cv);
@@ -32,14 +32,14 @@ function proj(lat,lon,r,R,c){const p=lat*D2R,l=(lon-lon0)*D2R,p0=lat0*D2R,cp=Mat
  c[0]=W/2+x*R;c[1]=H/2-y*R;c[2]=z;c[3]=(z>0)||(x*x+y*y>1);return c}
 const C=[0,0,0,0];
 function drawGlobe(){
- const R=Math.min(W,H)*(zoom==='leo'?0.36:0.072),g=gmst(simT);
+ const R=Math.min(W,H)*(zoom==='leo'?0.36:0.072)*uz,g=gmst(simT);
  cx.clearRect(0,0,W,H);
  for(const s of stars){cx.fillStyle=`rgba(200,215,255,${0.15+s[2]*0.5})`;cx.fillRect(s[0],s[1],s[2]>0.9?1.6:1,s[2]>0.9?1.6:1)}
  const gr=cx.createRadialGradient(W/2,H/2,R*0.9,W/2,H/2,R*1.25);gr.addColorStop(0,'rgba(80,160,255,0.28)');gr.addColorStop(1,'rgba(80,160,255,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(W/2,H/2,R*1.25,0,7);cx.fill();
  const g2=cx.createRadialGradient(W/2-R*.35,H/2-R*.35,R*.1,W/2,H/2,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(W/2,H/2,R,0,7);cx.fill();
  // night side shade
  const sv=sunVec(simT),sl=Math.atan2(sv[2],Math.hypot(sv[0],sv[1]))/D2R,so=Math.atan2(sv[1],sv[0])/D2R;
- const ds=R>60?Math.max(1.4,R/150):0.9;
+ const ds=R>60?Math.min(2.6,Math.max(1.4,R/150)):0.9;
  for(const d of EARTH.dots){proj(d[1],d[0],1,R,C);if(C[2]<=0)continue;
   const day=Math.sin(d[1]*D2R)*Math.sin(sl*D2R)+Math.cos(d[1]*D2R)*Math.cos(sl*D2R)*Math.cos((d[0]-so)*D2R);
   cx.fillStyle=day>0?`rgba(150,195,255,${0.5+0.5*C[2]})`:`rgba(90,120,190,${0.35+0.4*C[2]})`;cx.fillRect(C[0]-ds/2,C[1]-ds/2,ds,ds)}
@@ -49,18 +49,28 @@ function drawGlobe(){
  const n=Math.min(SATS.length,revealN);
  for(let k=0;k<n;k++){const s=SATS[k];prop(s,simT,g);const r=Math.hypot(s.x,s.y,s.z);const lat=Math.asin(s.z/r)/D2R,lon=Math.atan2(s.y,s.x)/D2R;proj(lat,lon,r/RE,R,C);
   if(!C[3])continue;if(C[0]<-5||C[0]>W+5||C[1]<-5||C[1]>H+5)continue;
-  cx.fillStyle=GC[s.kind];cx.globalAlpha=C[2]>0?1:0.55;const sz=s.kind===0?1.6:2.2;cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz)}
+  cx.fillStyle=GC[s.kind];const sl=s.kind===0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.5:1);const sz=(sl?1.2:2.2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz)}
  cx.globalAlpha=1;
  if(zoom==='all'){cx.fillStyle='#93a0b8';cx.font='12px Inter,sans-serif';cx.fillText('Geostationary ring, 35,786 km up',W/2+R*6.7,H/2-6)}
 }
 function tick(now){const dt=now-lastReal;lastReal=now;simT+=dt*speed;
- if(drag===null&&!city&&!RM)lon0+=dt*0.004;
+ if(drag===null&&!city&&!RM)lon0+=dt*0.004/uz;
  if(cityAnim){const k=Math.min(1,(now-cityAnim.t)/(cityAnim.d||1400)),e=k<.5?2*k*k:1-(-2*k+2)**2/2;lon0=cityAnim.l0+(cityAnim.l1-cityAnim.l0)*e;lat0=cityAnim.p0+(cityAnim.p1-cityAnim.p0)*e;if(k>=1)cityAnim=null}
  drawGlobe();requestAnimationFrame(tick)}
 let cityAnim=null;
-cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,lon0,lat0];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
-cv.addEventListener('pointermove',e=>{if(!drag)return;lon0=drag[2]-(e.clientX-drag[0])*0.3;lat0=Math.max(-80,Math.min(80,drag[3]+(e.clientY-drag[1])*0.3))});
-const up=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// zoom: +/- buttons, pinch on touch, trackpad pinch or ctrl+wheel (plain wheel still scrolls the page), double-click resets
+const ptrs=new Map();let pinch=null;
+function setZoom(z){uz=Math.max(1,Math.min(8,z));$('#zreset').hidden=uz<1.05;$('#zin').disabled=uz>=8;$('#zout').disabled=uz<=1}
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),uz];drag=null;return}
+ drag=[e.clientX,e.clientY,lon0,lat0];cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];setZoom(pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/Math.max(1,pinch[0]));return}
+ if(!drag)return;lon0=drag[2]-(e.clientX-drag[0])*0.3/uz;lat0=Math.max(-80,Math.min(80,drag[3]+(e.clientY-drag[1])*0.3/uz))});
+cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom(uz*Math.exp(-e.deltaY*0.01))},{passive:false});
+cv.addEventListener('dblclick',()=>setZoom(1));
+$('#zin').onclick=()=>setZoom(uz*1.6);$('#zout').onclick=()=>setZoom(uz/1.6);$('#zreset').onclick=()=>setZoom(1);
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 for(const b of document.querySelectorAll('#speed button'))b.onclick=()=>{speed=+b.dataset.s;if(speed===1)simT=Date.now();document.querySelectorAll('#speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 for(const b of document.querySelectorAll('#zoom button'))b.onclick=()=>{zoom=b.dataset.z;document.querySelectorAll('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 
@@ -188,11 +198,13 @@ function replay(){const rec=LAUNCH.recent||[];if(!rec.length)return;let i=0;cons
   setTimeout(()=>{arcs.push({lat:a.lat,lon:a.lon,t:performance.now()});
   cap.innerHTML=`<span class="dim">Last 30 days, launch ${i} of ${rec.length}</span><br><b>${esc(dlabel(a.date))}</b> &middot; ${esc(a.rocket)} &middot; ${esc(a.provider)}${a.ok?'':' &middot; <span style="color:#ff5a4e">failed</span>'}`.replace('launch '+i+' of','launch '+n+' of');
   setTimeout(next,RM?60:i<4?1300:700)},fly)})()}
-function nextLaunch(up){const now=Date.now(),u=(up||[]).find(x=>Date.parse(x.net)>now-3600000);if(!u)return null;
- if(now-Date.parse(u.fetched_at)>12*3600000)return null;
+function nextLaunch(up){const list=(up||[]).filter(x=>Date.now()-Date.parse(x.fetched_at)<=12*3600000);
+ // only launches still in the future: a passed time may have flown or scrubbed, and we can't tell which from here
+ const pick=()=>list.find(x=>Date.parse(x.net)>Date.now());let u=pick();if(!u)return null;
  const card=$('#nextL');card.hidden=false;
- const tick=()=>{const d=Date.parse(u.net)-Date.now(),a=Math.abs(d),hh=Math.floor(a/3600000),mm=Math.floor(a%3600000/60000),ss=Math.floor(a%60000/1000),p=n=>String(n).padStart(2,'0');
-  card.innerHTML=`<div class="sm dim">Next launch${u.status&&u.status!=='Go'?` (${esc(u.status)})`:''}</div><div class="num cd">${d<0?'T+':'T&minus;'}${hh>=48?Math.floor(hh/24)+'d '+p(hh%24):p(hh)}:${p(mm)}:${p(ss)}</div><div class="sm">${esc(u.rocket)} &middot; ${esc(u.provider)}</div><div class="sm dim">${esc(u.location)}</div>`};
+ const tick=()=>{if(Date.parse(u.net)<=Date.now()){u=pick();UP=u||null;if(!u){card.hidden=true;return}}
+  const d=Date.parse(u.net)-Date.now(),hh=Math.floor(d/3600000),mm=Math.floor(d%3600000/60000),ss=Math.floor(d%60000/1000),p=n=>String(n).padStart(2,'0');
+  card.innerHTML=`<div class="sm dim">Next launch${u.status&&u.status!=='Go'?` (${esc(u.status)})`:''}</div><div class="num cd">T&minus;${hh>=48?Math.floor(hh/24)+'d '+p(hh%24):p(hh)}:${p(mm)}:${p(ss)}</div><div class="sm">${esc(u.rocket)} &middot; ${esc(u.provider)}</div><div class="sm dim">${esc(u.location)}</div>`};
  tick();setInterval(tick,1000);return u}
 
 /* ---------- freshness ---------- */
@@ -204,7 +216,7 @@ function freshness(meta){const age=(Date.now()-Date.parse(meta.built_at))/360000
 
 /* ---------- load ---------- */
 Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta,up])=>{
- EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);freshness(meta);
+ EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);$('#shownN').textContent=fmt(SATS.length);freshness(meta);
  $('#scrub').max=LAST;
  size();ssize();revealN=0;requestAnimationFrame(t=>{lastReal=t;tick(t)});requestAnimationFrame(streakLoop);
  setYear(1957,false);plates();io2.observe($('.mapBox'));
