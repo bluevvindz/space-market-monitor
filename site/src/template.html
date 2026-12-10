@@ -57,6 +57,18 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
 .seg{display:inline-flex;border:1px solid var(--faint);border-radius:999px;overflow:hidden}
 .seg button{min-height:40px;padding:0 12px;background:none;border:0;cursor:pointer;color:var(--dim);font-size:14px}
 .seg button[aria-pressed=true]{background:#1d2945;color:var(--ink)}
+#mix{margin:10px 0 16px;max-width:520px}
+#mix .mh{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:4px}
+#mix button{display:grid;grid-template-columns:12px 11.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:8px;padding:5px 6px;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#mix button:hover{background:#0f1729}#mix button[aria-pressed=true]{background:#132036}
+#mix button.off{opacity:.38}
+#mix i{width:10px;height:10px;border-radius:50%}
+#mix .tr{height:8px;background:#111a2c;border-radius:4px;overflow:hidden}#mix .tr span{display:block;height:100%;border-radius:4px}
+#mix .n{text-align:right;font-variant-numeric:tabular-nums}
+#mix .tip{font-size:12px;color:var(--dim);margin-top:4px}
+#globe{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+@media(max-width:600px){#mix button{grid-template-columns:12px 9.5em minmax(0,1fr) 3.8em;font-size:13px}}
+#satTip{pointer-events:none;max-width:260px;line-height:1.45;z-index:3}#satTip b{font-size:14px}
 #over:empty{display:none}#over{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:8px}
 #over .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 #over .row:first-of-type{border-top:0}
@@ -122,8 +134,8 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="big num" id="activeN">{{ACTIVE}}</div>
     <h1>working satellites are circling Earth right now. <span data-claim="starlink-share">{{STARLINK_PHRASE}}</span></h1>
     <div class="sm dim" id="fresh">Orbits updated {{ORBITS_UPDATED}}. Positions calculated live in your browser.</div>
-    <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet, pinch or press + to zoom in.</p>
-    <div class="legend"><span><i style="background:#8fa6c9;opacity:.7"></i>Starlink (dimmed)</span><span><i style="background:#7fe3ff"></i>OneWeb</span><span><i style="background:#ffb020"></i>Other low orbit</span><span><i style="background:#3ed6a8"></i>GPS and other navigation</span><span><i style="background:#ff5a8a"></i>Geostationary</span><span><b id="shownN" class="num" style="color:#e6ecff"></b> dots on the globe</span></div>
+    <p class="dim">Each dot is a tracked satellite, placed where its published orbit puts it this second. Drag to spin the planet, pinch or press + to zoom in, and point at or tap any dot to see which satellite it is.</p>
+    <div id="mix" role="group" aria-label="Satellites on the globe by type. Tap a type to show only it."></div>
     <div class="ctl">
       <label class="sm dim" for="city">What's over</label>
       <select id="city" class="primary"></select>
@@ -131,7 +143,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="ctl"><span class="sm dim">Time</span><div class="seg" id="speed"><button aria-pressed="true" data-s="1">Live</button><button aria-pressed="false" data-s="120">2 min/s</button><button aria-pressed="false" data-s="1200">20 min/s</button></div><div class="seg" id="zoom"><button aria-pressed="true" data-z="leo">Low orbit</button><button aria-pressed="false" data-z="all">All orbits</button></div></div>
     <div id="over" aria-live="polite"></div>
   </div>
-  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="nextL" class="glass" hidden></div><div id="zctl" class="glass"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>&minus;</button><button id="zreset" hidden>Reset</button></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
+  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="nextL" class="glass" hidden></div><div id="satTip" class="glass sm" hidden></div><div id="zctl" class="glass"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>&minus;</button><button id="zreset" hidden>Reset</button></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
 </section>
 
 <section id="race" class="band">

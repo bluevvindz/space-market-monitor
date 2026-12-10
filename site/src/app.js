@@ -23,7 +23,7 @@ function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D
 
 /* ---------- globe ---------- */
 const cv=$('#globe'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
-let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1;
+let lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1,only=-1,FR=0,SEL=null,down=null;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
  stars=Array.from({length:220},()=>[Math.random()*W,Math.random()*H,Math.random()])}
 new ResizeObserver(size).observe(cv);
@@ -49,7 +49,9 @@ function drawGlobe(){
  const n=Math.min(SATS.length,revealN);
  for(let k=0;k<n;k++){const s=SATS[k];prop(s,simT,g);const r=Math.hypot(s.x,s.y,s.z);const lat=Math.asin(s.z/r)/D2R,lon=Math.atan2(s.y,s.x)/D2R;proj(lat,lon,r/RE,R,C);
   if(!C[3])continue;if(C[0]<-5||C[0]>W+5||C[1]<-5||C[1]>H+5)continue;
-  cx.fillStyle=GC[s.kind];const sl=s.kind===0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.5:1);const sz=(sl?1.2:2.2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz)}
+  if(only>=0&&s.kind!==only)continue;cx.fillStyle=GC[s.kind];const sl=s.kind===0&&only<0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.5:1);const sz=(sl?1.2:2.2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz);s.px=C[0];s.py=C[1];s.fr=FR;s.alt=r-RE}
+ cx.globalAlpha=1;FR++;
+ if(SEL&&SEL.fr===FR-1){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(SEL.px,SEL.py,7,0,7);cx.stroke();placeTip()}else if(SEL)$('#satTip').hidden=true;
  cx.globalAlpha=1;
  if(zoom==='all'){cx.fillStyle='#93a0b8';cx.font='12px Inter,sans-serif';cx.fillText('Geostationary ring, 35,786 km up',W/2+R*6.7,H/2-6)}
 }
@@ -61,7 +63,7 @@ let cityAnim=null;
 // zoom: +/- buttons, pinch on touch, trackpad pinch or ctrl+wheel (plain wheel still scrolls the page), double-click resets
 const ptrs=new Map();let pinch=null;
 function setZoom(z){uz=Math.max(1,Math.min(8,z));$('#zreset').hidden=uz<1.05;$('#zin').disabled=uz>=8;$('#zout').disabled=uz<=1}
-cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),uz];drag=null;return}
  drag=[e.clientX,e.clientY,lon0,lat0];cv.style.cursor='grabbing'});
 cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
@@ -70,7 +72,7 @@ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom(uz*Math.exp(-e.deltaY*0.01))},{passive:false});
 cv.addEventListener('dblclick',()=>setZoom(1));
 $('#zin').onclick=()=>setZoom(uz*1.6);$('#zout').onclick=()=>setZoom(uz/1.6);$('#zreset').onclick=()=>setZoom(1);
-const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const up=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&ptrs.size===1)pick(e,14);down=null;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 for(const b of document.querySelectorAll('#speed button'))b.onclick=()=>{speed=+b.dataset.s;if(speed===1)simT=Date.now();document.querySelectorAll('#speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 for(const b of document.querySelectorAll('#zoom button'))b.onclick=()=>{zoom=b.dataset.z;document.querySelectorAll('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 
@@ -104,9 +106,9 @@ $('#city').addEventListener('change',showCity);
 /* ---------- intro ---------- */
 function intro(done){if(RM){done();return}const el=$('#intro'),iy=$('#iy'),ic=$('#ic');let stop=false;
  const fin=()=>{if(stop)return;stop=true;revealN=Infinity;$('#activeN').textContent=fmt(ACTIVE);el.classList.add('gone');done()};$('#skip').onclick=fin;
- const t0=performance.now(),D=4200,caps=[[1957,'One satellite.'],[1969,'People walk on the Moon.'],[1991,'The Soviet Union ends.'],[2004,'Launches sink to a 40-year low.'],[2019,'Starlink begins.'],[LAST,'']];
- (function f(now){if(stop)return;const k=Math.min(1,(now-t0)/D),e=k*k,y=Math.round(1957+e*(LAST-1957));iy.textContent=y;const cap=caps.filter(c=>c[0]<=y).pop();ic.textContent=cap?cap[1]:'';
-  revealN=SATS.findIndex(s=>s.yr>y);if(revealN<0)revealN=SATS.length;const cn=Math.round(ACTIVE*revealN/SATS.length);$('#activeN').textContent=fmt(cn);$('#icount').textContent=fmt(cn)+' working satellites';if(k>0.82)el.style.opacity=String(1-(k-0.82)/0.18);if(k<1)requestAnimationFrame(f);else fin()})(t0)}
+ let t0=null;const D=5500,caps=[[1957,'One satellite.'],[1969,'People walk on the Moon.'],[1991,'The Soviet Union ends.'],[2004,'Launches sink to a 40-year low.'],[2019,'Starlink begins.'],[LAST,'']];
+ (function f(now){if(stop)return;if(t0===null)t0=now;const k=Math.min(1,(now-t0)/D),e=k*k,y=Math.round(1957+e*(LAST-1957));iy.textContent=y;const cap=caps.filter(c=>c[0]<=y).pop();ic.textContent=cap?cap[1]:'';
+  revealN=SATS.findIndex(s=>s.yr>y);if(revealN<0)revealN=SATS.length;const cn=Math.round(ACTIVE*revealN/SATS.length);$('#activeN').textContent=fmt(cn);$('#icount').textContent=fmt(cn)+' working satellites';if(k>0.82)el.style.opacity=String(1-(k-0.82)/0.18);if(k<1)requestAnimationFrame(f);else fin()})(performance.now())}
 
 /* ---------- launch race ---------- */
 const ERAS=[[1957,1969,'Space race','The Soviet Union and the US race to orbit, then to the Moon.','Space race'],[1970,1991,'Soviet workhorse years','The USSR flies about three of every four launches on Earth, many of them short-lived spy satellites.','Soviet years'],[1992,2015,'The long lull','After the Soviet collapse, launches drop by about a third from the Cold War pace and stay there for more than 20 years.','Long lull'],[2016,2019,'Reused rockets arrive','SpaceX lands its first booster in late 2015 and reflies its first used booster in 2017. Cheaper flights change the math.','Reuse'],[2020,9999,'The constellation boom','Starlink, OneWeb and China\'s new networks need thousands of satellites. Launches triple.','Boom']];
@@ -216,11 +218,30 @@ function freshness(meta){const age=(Date.now()-Date.parse(meta.built_at))/360000
 
 /* ---------- load ---------- */
 Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta,up])=>{
- EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);$('#shownN').textContent=fmt(SATS.length);freshness(meta);
+ EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);drawMix();freshness(meta);
  $('#scrub').max=LAST;
  size();ssize();revealN=0;requestAnimationFrame(t=>{lastReal=t;tick(t)});requestAnimationFrame(streakLoop);
  setYear(1957,false);plates();io2.observe($('.mapBox'));
  intro(()=>{setTimeout(replay,500)});if(RM)replay();
 }).catch(err=>{document.querySelector('#over').textContent='Data failed to load: '+err.message});
 
+
+// "What's up there": every dot on the globe by type; tap a row to show only that type
+const MIXL=['Starlink','OneWeb','Other low orbit','GPS and mid orbits','Geostationary and high'];
+function drawMix(){const n=[0,0,0,0,0];for(const s of SATS)n[s.kind]++;const mx=Math.max(...n);
+ let h=`<div class="mh"><span>What's up there</span><span><b class="num" style="color:var(--ink)">${fmt(SATS.length)}</b> dots on the globe</span></div>`;
+ for(const k of [0,2,1,3,4])h+=`<button data-k="${k}" aria-pressed="${only===k}" class="${only>=0&&only!==k?'off':''}"><i style="background:${GC[k]}"></i><span>${MIXL[k]}</span><span class="tr"><span style="width:${(100*n[k]/mx).toFixed(1)}%;background:${GC[k]}"></span></span><span class="n">${fmt(n[k])}</span></button>`;
+ h+=`<div class="tip">${only>=0?'Showing only '+MIXL[only]+'. Tap it again to show all.':'Tap a type to show only it on the globe.'}</div>`;
+ const el=$('#mix');el.innerHTML=h;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;only=only===k?-1:k;drawMix()})}
+
+// name a dot: hover with a mouse, tap on touch
+const KIND=['Starlink','OneWeb','Other low orbit','Mid orbit (GPS and similar)','Geostationary or high orbit'];
+function pick(e,rad){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=rad*rad;
+ for(const s of SATS){if(s.fr!==FR-1||(only>=0&&s.kind!==only))continue;const d=(s.px-x)**2+(s.py-y)**2;if(d<bd){bd=d;best=s}}
+ SEL=best;if(!best)$('#satTip').hidden=true;else{const t=$('#satTip');t.hidden=false;
+  t.innerHTML=`<b>${esc(best.name)}</b><div class="dim">${KIND[best.kind]} &middot; launched ${best.yr||'?'}</div><div class="dim">${fmt(Math.round(best.alt))} km up &middot; catalog #${best.id}</div>`;placeTip()}}
+function placeTip(){const t=$('#satTip');if(!SEL||t.hidden)return;const w=t.offsetWidth,h=t.offsetHeight;
+ t.style.left=Math.max(6,Math.min(W-w-6,SEL.px+12))+'px';t.style.top=Math.max(6,Math.min(H-h-6,SEL.py-h-10))+'px'}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!drag&&!e.buttons)pick(e,9)});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){SEL=null;$('#satTip').hidden=true}});
 }
