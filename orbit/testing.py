@@ -171,6 +171,17 @@ class FixtureHttp:
                 "launch_service_provider": {"name": "SpaceX"}, "rocket": {"configuration": {"name": "Falcon 9"}},
                 "pad": {"name": "Space Launch Complex 40", "latitude": "28.5619", "longitude": "-80.5772",
                         "location": {"name": "Cape Canaveral SFS, FL, USA"}}}]}))
+        if "gibs.earthdata.nasa.gov" in url:
+            import io as _io
+
+            from PIL import Image as _Im
+            im = _Im.new("RGB", (4096, 2048), (10, 40, 90))
+            im.paste((40, 120, 60), (1000, 400, 2200, 1500))
+            b = _io.BytesIO()
+            im.save(b, "JPEG")
+            r = Resp("")
+            r.content = b.getvalue()
+            return r
         if "planet4589.org/space/stats/active" in url:
             d = (NOW - dt.timedelta(days=10)).strftime("%Y %b %d")
             return Resp(f"<table><tr><td>Data as of</td><td>{d}</td></tr><tr><td>Active satellites:</td><td>{ACTIVE_FIX}</td></tr></table>"

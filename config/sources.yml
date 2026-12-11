@@ -31,3 +31,9 @@ mcdowell:        # Jonathan McDowell's independent active-satellite count: cross
   cadence_hours: 20          # he updates every week or two
   stale_after_hours: 1080    # alert if we haven't fetched it in 45 days
   critical: false
+
+nasa:            # NASA GIBS Blue Marble (day) + Black Marble (night) imagery for the globe, public domain
+  enabled: true
+  cadence_hours: 720         # NASA reissues these rarely; refresh monthly
+  stale_after_hours: 2160
+  critical: false

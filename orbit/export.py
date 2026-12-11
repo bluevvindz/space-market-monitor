@@ -6,7 +6,7 @@ import json
 from orbit.core import public_dir, utcnow
 
 ATTRIBUTION = ("Launches: GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. "
-               "Satellites and orbits: CelesTrak (celestrak.org). Upcoming launches: Launch Library 2 by The Space Devs.")
+               "Satellites and orbits: CelesTrak (celestrak.org). Upcoming launches: Launch Library 2 by The Space Devs. Earth imagery: NASA Earth Observatory / GIBS.")
 
 
 def _write(name: str, obj) -> None:
@@ -16,6 +16,19 @@ def _write(name: str, obj) -> None:
     tmp.replace(p)
 
 
+def _copy_textures() -> None:
+    import shutil
+
+    from orbit.core import table_root
+    src = table_root("nasa_textures")
+    if not src.exists():
+        return
+    dst = public_dir() / "tex"
+    dst.mkdir(exist_ok=True)
+    for f in src.glob("earth-*.jpg"):
+        shutil.copyfile(f, dst / f.name)
+
+
 def export(result: dict) -> dict:
     S = dict(result["satellites"])
     elements = S.pop("elements")
@@ -23,6 +36,7 @@ def export(result: dict) -> dict:
     _write("satellites.json", S)
     _write("elements.json", elements)
     _write("upcoming.json", result.get("upcoming") or [])
+    _copy_textures()
     _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
                          "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
                          "attribution": ATTRIBUTION})
