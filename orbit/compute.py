@@ -149,11 +149,18 @@ def launches_through() -> str:
 
 
 def kind_of(name: str, mean_motion: float) -> int:
-    """0 Starlink, 1 OneWeb, 2 other low orbit, 3 medium orbit (navigation etc.), 4 geostationary-ish."""
+    """0 Starlink, 1 OneWeb, 2 other low orbit, 3 medium orbit (navigation etc.), 4 geostationary-ish,
+    5 Amazon Leo (Kuiper), 6 Qianfan, 7 Guowang (CelesTrak names them HULIANWANG)."""
     if name.startswith("STARLINK"):
         return 0
     if name.startswith("ONEWEB"):
         return 1
+    if name.startswith("KUIPER") or name.startswith("AMAZON LEO"):
+        return 5
+    if name.startswith("QIANFAN"):
+        return 6
+    if name.startswith("HULIANWANG") or name.startswith("GUOWANG"):
+        return 7
     if mean_motion < 1.1:
         return 4
     if mean_motion < 6.5:   # medium Earth orbit, about 2,000 to 35,000 km: navigation, O3b, LAGEOS

@@ -51,7 +51,7 @@ nav.top .links a{color:var(--dim);text-decoration:none}
 #hero>div:first-child{position:relative;z-index:2}
 #shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0%,rgba(4,6,12,.85) 30%,rgba(4,6,12,0) 50%)}
 #globe{-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
-#globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+#globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}#earthGL{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin:8px 0 14px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 .big{font-family:Archivo;font-stretch:125%;font-weight:900;font-size:clamp(44px,6vw,80px);line-height:1;color:var(--cyan)}
@@ -148,7 +148,7 @@ select{min-height:44px;border-radius:999px;background:#0f1628;border:1px solid v
     <div class="ctl"><span class="sm dim">Time</span><div class="seg" id="speed"><button aria-pressed="true" data-s="1">Live</button><button aria-pressed="false" data-s="120">2 min/s</button><button aria-pressed="false" data-s="1200">20 min/s</button></div><div class="seg" id="zoom"><button aria-pressed="true" data-z="leo">Low orbit</button><button aria-pressed="false" data-z="all">All orbits</button></div></div>
     <div id="over" aria-live="polite"></div>
   </div>
-  <div id="globeBox"><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="shade"></div><div id="nextL" class="glass" hidden></div><div id="satTip" class="glass sm" hidden></div><div id="zctl" class="glass"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>&minus;</button><button id="zreset" hidden>Reset</button></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
+  <div id="globeBox"><canvas id="earthGL" aria-hidden="true"></canvas><canvas id="globe" aria-label="Spinning globe with satellites"></canvas><div id="shade"></div><div id="nextL" class="glass" hidden></div><div id="satTip" class="glass sm" hidden></div><div id="zctl" class="glass"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out" disabled>&minus;</button><button id="zreset" hidden>Reset</button></div><div id="launchCap" class="glass sm" aria-live="polite" hidden></div></div>
 </section>
 
 <section id="race" class="band">

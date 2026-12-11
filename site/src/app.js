@@ -1,10 +1,11 @@
 import { json2satrec } from '../node_modules/satellite.js/dist/io.js';
 import { propagate } from '../node_modules/satellite.js/dist/propagation.js';
 const satellite = { json2satrec, propagate };
+import { earthGL } from './earthgl.js';
 {
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GC=['#f2f5ff','#7fe3ff','#ffb020','#3ed6a8','#ff5a8a'];
+const GC=['#f2f5ff','#7fe3ff','#ffb020','#3ed6a8','#ff5a8a','#b79bff','#ff6f59','#ffd84d'];
 const GROUPC={'SpaceX':'#f2f5ff','Other US':'#5aa9ff','USSR / Russia':'#ff5a4e','China':'#ffb020','Europe':'#9d8bff','Japan':'#ff8fc8','India':'#3ed6a8','Rocket Lab':'#9aa6bb','Others':'#55607a'};
 const fmt=n=>n.toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,6 +24,7 @@ function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D
 
 /* ---------- globe ---------- */
 const cv=$('#globe'),cx=cv.getContext('2d');let W=0,H=0,DPR=1;
+let EGL=null;try{EGL=earthGL($('#earthGL'),innerWidth>900);if(EGL)EGL.loaded.catch(()=>{EGL=null})}catch(e){EGL=null}
 let GX=0,GY=0,lon0=-40,lat0=25,zoom='leo',speed=1,simT=Date.now(),lastReal=performance.now(),drag=null,city=null,revealN=Infinity,stars=[],uz=1,only=-1,FR=0,SEL=null,down=null;
 function size(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
  stars=Array.from({length:220},()=>[Math.random()*W,Math.random()*H,Math.random()])}
@@ -35,22 +37,22 @@ function drawGlobe(){
  const wide=W>900,base=wide?Math.min(W*0.56,innerHeight*0.86):Math.min(W,H);GX=wide?W*0.72:W/2;GY=wide?Math.min(H,innerHeight)*0.52+10:H/2;
  const R=base*(zoom==='leo'?0.36:0.072)*uz,g=gmst(simT);
  cx.clearRect(0,0,W,H);
- for(const s of stars){cx.fillStyle=`rgba(200,215,255,${0.15+s[2]*0.5})`;cx.fillRect(s[0],s[1],s[2]>0.9?1.6:1,s[2]>0.9?1.6:1)}
+ const sv=sunVec(simT),sl=Math.atan2(sv[2],Math.hypot(sv[0],sv[1]))/D2R,so=Math.atan2(sv[1],sv[0])/D2R,GLON=EGL&&EGL.ready;
+ if(EGL)EGL.draw(W,H,DPR,GX,GY,R,lon0*D2R,lat0*D2R,sl*D2R,so*D2R);
+ for(const s of stars){if(GLON&&(s[0]-GX)**2+(s[1]-GY)**2<R*R)continue;cx.fillStyle=`rgba(200,215,255,${0.15+s[2]*0.5})`;cx.fillRect(s[0],s[1],s[2]>0.9?1.6:1,s[2]>0.9?1.6:1)}
  const gr=cx.createRadialGradient(GX,GY,R*0.9,GX,GY,R*1.25);gr.addColorStop(0,'rgba(80,160,255,0.28)');gr.addColorStop(1,'rgba(80,160,255,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(GX,GY,R*1.25,0,7);cx.fill();
- const g2=cx.createRadialGradient(GX-R*.35,GY-R*.35,R*.1,GX,GY,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(GX,GY,R,0,7);cx.fill();
- // night side shade
- const sv=sunVec(simT),sl=Math.atan2(sv[2],Math.hypot(sv[0],sv[1]))/D2R,so=Math.atan2(sv[1],sv[0])/D2R;
+if(!GLON){ const g2=cx.createRadialGradient(GX-R*.35,GY-R*.35,R*.1,GX,GY,R);g2.addColorStop(0,'#14264a');g2.addColorStop(1,'#060b18');cx.fillStyle=g2;cx.beginPath();cx.arc(GX,GY,R,0,7);cx.fill();
  const ds=R>60?Math.min(2.6,Math.max(1.4,R/150)):0.9;
  for(const d of EARTH.dots){proj(d[1],d[0],1,R,C);if(C[2]<=0)continue;
   const day=Math.sin(d[1]*D2R)*Math.sin(sl*D2R)+Math.cos(d[1]*D2R)*Math.cos(sl*D2R)*Math.cos((d[0]-so)*D2R);
-  cx.fillStyle=day>0?`rgba(150,195,255,${0.5+0.5*C[2]})`:`rgba(90,120,190,${0.35+0.4*C[2]})`;cx.fillRect(C[0]-ds/2,C[1]-ds/2,ds,ds)}
+  cx.fillStyle=day>0?`rgba(150,195,255,${0.5+0.5*C[2]})`:`rgba(90,120,190,${0.35+0.4*C[2]})`;cx.fillRect(C[0]-ds/2,C[1]-ds/2,ds,ds)}}
  if(city){proj(city.lat,city.lon,1,R,C);if(C[2]>0){cx.strokeStyle='#ff7a2f';cx.lineWidth=2;cx.beginPath();cx.arc(C[0],C[1],6+3*Math.sin(performance.now()/300),0,7);cx.stroke();cx.fillStyle='#ff7a2f';cx.beginPath();cx.arc(C[0],C[1],3,0,7);cx.fill()}}
  drawLaunches(R);
  // satellites
  const n=Math.min(SATS.length,revealN);
  for(let k=0;k<n;k++){const s=SATS[k];prop(s,simT,g);const r=Math.hypot(s.x,s.y,s.z);const lat=Math.asin(s.z/r)/D2R,lon=Math.atan2(s.y,s.x)/D2R;proj(lat,lon,r/RE,R,C);
   if(!C[3])continue;if(C[0]<-5||C[0]>W+5||C[1]<-5||C[1]>H+5)continue;
-  if(only>=0&&s.kind!==only)continue;cx.fillStyle=GC[s.kind];const sl=s.kind===0&&only<0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?0.85:1);const sz=(sl?1.5:2)*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz);s.px=C[0];s.py=C[1];s.fr=FR;s.alt=r-RE}
+  if(only>=0&&s.kind!==only)continue;cx.fillStyle=GC[s.kind];const sl=s.kind===0&&only<0,front=GLON&&C[2]>0;cx.globalAlpha=(C[2]>0?1:0.5)*(sl?(front?0.5:0.85):(front?0.8:1));const sz=(sl?(front?1.2:1.5):(front?1.7:2))*Math.min(1.8,Math.sqrt(uz));cx.fillRect(C[0]-sz/2,C[1]-sz/2,sz,sz);s.px=C[0];s.py=C[1];s.fr=FR;s.alt=r-RE}
  cx.globalAlpha=1;FR++;
  if(SEL&&SEL.fr===FR-1){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(SEL.px,SEL.py,7,0,7);cx.stroke();placeTip()}else if(SEL)$('#satTip').hidden=true;
  cx.globalAlpha=1;
@@ -234,18 +236,21 @@ Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.
 // "What's up there": every dot on the globe by type; tap a row to show only that type
 const MIXD=['SpaceX\'s internet-from-space network. Most fly about 340 to 480 km up, low enough that old ones are steadily replaced.',
  'Eutelsat OneWeb, an internet network run by Europe\'s Eutelsat. It flies higher than Starlink, about 1,200 km up, mostly serving businesses, ships and planes.',
- 'Everything else close to Earth: Earth-imaging and weather satellites, science missions, the space stations, military satellites, and the new internet networks from Amazon (Kuiper) and China.',
+ 'Everything else close to Earth: Earth-imaging and weather satellites, science missions, the space stations, military satellites, and smaller fleets such as Planet\'s imaging satellites, Spire, Iridium and Globalstar.',
  'Navigation satellites (America\'s GPS, Europe\'s Galileo, Russia\'s GLONASS, China\'s BeiDou) about 20,000 km up, plus internet satellites such as SES\'s O3b about 8,000 km up.',
- 'About 35,786 km up, where a satellite circles once a day and seems to hang still over one spot: TV, weather and communications. Includes a few in long, looping orbits.'];
-const MIXL=['Starlink','OneWeb','Other low orbit','GPS and mid orbits','Geostationary and high'];
-function drawMix(){const n=[0,0,0,0,0];for(const s of SATS)n[s.kind]++;const mx=Math.max(...n);
+ 'About 35,786 km up, where a satellite circles once a day and seems to hang still over one spot: TV, weather and communications. Includes a few in long, looping orbits.',
+ 'Amazon\'s internet network, called Project Kuiper until Amazon renamed it in November 2025. It is planned to fly about 590 to 630 km up and is still early in its build-out.',
+ 'Qianfan ("Thousand Sails"), a Chinese internet network run by Shanghai\'s Spacesail Technologies.',
+ 'Guowang ("national network"), China\'s state-run internet network, operated by China SatNet.'];
+const MIXL=['Starlink','OneWeb','Other low orbit','GPS and mid orbits','Geostationary and high','Amazon Leo (Kuiper)','Qianfan (China)','Guowang (China)'];
+function drawMix(){const n=[0,0,0,0,0,0,0,0];for(const s of SATS)n[s.kind]++;const mx=Math.max(...n);
  let h=`<div class="mh"><span>What's up there</span><span><b class="num" style="color:var(--ink)">${fmt(SATS.length)}</b> on the globe</span></div>`;
- for(const k of [0,1,2,3,4].sort((a,b)=>n[b]-n[a]))h+=`<button data-k="${k}" aria-pressed="${only===k}" class="${only>=0&&only!==k?'off':''}"><i style="background:${GC[k]}"></i><span>${MIXL[k]}</span><span class="tr"><span style="width:${(100*n[k]/mx).toFixed(1)}%;background:${GC[k]}"></span></span><span class="n">${fmt(n[k])}</span></button>`;
+ for(const k of [0,1,2,3,4,5,6,7].filter(k=>n[k]>0).sort((a,b)=>n[b]-n[a]))h+=`<button data-k="${k}" aria-pressed="${only===k}" class="${only>=0&&only!==k?'off':''}"><i style="background:${GC[k]}"></i><span>${MIXL[k]}</span><span class="tr"><span style="width:${(100*n[k]/mx).toFixed(1)}%;background:${GC[k]}"></span></span><span class="n">${fmt(n[k])}</span></button>`;
  h+=only>=0?`<div class="what">${MIXD[only]}</div><div class="tip">Showing only ${MIXL[only]}. Tap it again to show all.</div>`:`<div class="tip">Tap a type to show only it and see what it does. The globe draws the ${fmt(SATS.length)} working satellites in CelesTrak\'s active-orbits list.</div>`;
  const el=$('#mix');el.innerHTML=h;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;only=only===k?-1:k;drawMix()})}
 
 // name a dot: hover with a mouse, tap on touch
-const KIND=['Starlink','OneWeb','Other low orbit','Mid orbit (GPS and similar)','Geostationary or high orbit'];
+const KIND=['Starlink','OneWeb','Other low orbit','Mid orbit (GPS and similar)','Geostationary or high orbit','Amazon Leo (Kuiper)','Qianfan (China)','Guowang (China)'];
 function pick(e,rad){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=rad*rad;
  for(const s of SATS){if(s.fr!==FR-1||(only>=0&&s.kind!==only))continue;const d=(s.px-x)**2+(s.py-y)**2;if(d<bd){bd=d;best=s}}
  SEL=best;if(!best)$('#satTip').hidden=true;else{const t=$('#satTip');t.hidden=false;
