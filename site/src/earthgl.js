@@ -4,7 +4,7 @@
 // falls back to the dotted globe.
 const VS = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FS = `precision highp float;
-uniform vec2 uC;uniform float uR;uniform float uLon0;uniform float uLat0;uniform float uSunLat;uniform float uSunLon;
+uniform vec2 uC;uniform float uR;uniform float uLon0;uniform float uLat0;uniform float uSunLat;uniform float uSunLon;uniform float uLook;
 uniform sampler2D uDay;uniform sampler2D uNight;
 const float PI=3.14159265;
 void main(){
@@ -17,7 +17,9 @@ void main(){
   float sunh=sin(lat)*sin(uSunLat)+cos(lat)*cos(uSunLat)*cos(lon-uSunLon);
   float lit=smoothstep(-.08,.12,sunh);
   vec3 dayC=day*(.45+.55*smoothstep(0.,.45,sunh));
-  vec3 col=mix(nt*1.35,dayC,lit);
+  vec3 col=mix(nt*vec3(.75,.68,.62),dayC*.85,lit);
+  if(uLook>.5){float g=dot(dayC,vec3(.3,.59,.11));vec3 dm=mix(vec3(g),dayC,.3)*vec3(.8,.88,1.)*.62;
+    col=mix(nt*vec3(.32,.33,.36),dm,lit);}
   col*=.62+.38*z;
   col+=vec3(.12,.3,.6)*pow(1.-z,2.5)*(.35+.65*lit);
   gl_FragColor=vec4(col*.9,1.);
@@ -55,7 +57,7 @@ export function earthGL(canvas, wide) {
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       if (ready < 2) return;
       gl.uniform2f(U('uC'), GX * dpr, canvas.height - GY * dpr); gl.uniform1f(U('uR'), R * dpr);
-      gl.uniform1f(U('uLon0'), lon0); gl.uniform1f(U('uLat0'), lat0); gl.uniform1f(U('uSunLat'), sunLat); gl.uniform1f(U('uSunLon'), sunLon);
+      gl.uniform1f(U('uLon0'), lon0); gl.uniform1f(U('uLat0'), lat0); gl.uniform1f(U('uSunLat'), sunLat); gl.uniform1f(U('uSunLon'), sunLon); gl.uniform1f(U('uLook'), /look=b/.test(location.search) ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
   };
