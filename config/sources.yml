@@ -10,7 +10,8 @@ gcat:            # Jonathan McDowell's General Catalog of Artificial Space Objec
 
 celestrak:       # CelesTrak SATCAT + GP element sets for active satellites
   enabled: true
-  cadence_hours: 2.5         # CelesTrak's policy: at most once per 2-hour update
+  cadence_hours: 2.5         # GP element sets: CelesTrak's policy, at most once per 2-hour update
+  satcat_cadence_hours: 12   # SATCAT is hand-maintained (changes ~1-2x a day): checked at most this often, downloaded only if changed
   stale_after_hours: 24
   critical: true
 
