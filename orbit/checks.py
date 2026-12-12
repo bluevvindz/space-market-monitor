@@ -100,6 +100,9 @@ def check_sats(S: dict) -> list[str]:
     pop = S.get("population") or {}
     if pop and pop["independent"] + pop["docked"] != n:
         out.append(f"satellites: population parts {pop['independent']} + {pop['docked']} do not add to {n}")
+    if pop.get("docked_unresolved"):
+        out.append(f"satellites: {pop['docked_unresolved']} docked payloads name a parent that is not in the catalog "
+                   "(CelesTrak's docking field may have changed format)")
     if pop and pop.get("excluded_not_earth_orbit", 0) > 0.05 * n:
         out.append(f"satellites: {pop['excluded_not_earth_orbit']:,} active payloads excluded as not in Earth orbit "
                    "(over 5%): CelesTrak's orbit fields may have changed")

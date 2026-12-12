@@ -24,14 +24,14 @@ export function starlinkPhrase(share, n) {
 // Footnote on the headline count: what it counts, and how McDowell's independent count compares, both dated.
 // The comparison stays visible whatever the gap (audit 29): "within N%" only when that is true (3% or less);
 // otherwise the signed gap. His count older than 60 days is shown with its date as too old to compare.
-export function sourceNote(S, M, now = new Date()) {
-  const pop = S.population;
+export function sourceNote(S, M, now = new Date(), globeCount = null) {
+  const pop = S.population, G = globeCount;
   const base = pop
-    ? `* Payloads CelesTrak lists as active and in Earth orbit${pop.docked ? ` (${fmt(pop.docked)} of them docked to the space station or another spacecraft)` : ''}, updated every few hours. Probes beyond Earth orbit and spent rocket stages are not counted.${pop.globe_records ? ` The globe draws the ${fmt(pop.globe_records)} with published orbit data, so its count differs slightly.` : ''}`
+    ? `* Payloads CelesTrak lists as active and in Earth orbit${pop.docked ? ` (${fmt(pop.docked)} of them docked to the space station or another spacecraft)` : ''}, from its satellite catalog, checked about twice a day. Probes beyond Earth orbit and spent rocket stages are not counted.${G ? ` The globe draws ${fmt(G)} satellites from the separate CelesTrak list of current orbits, so its count differs.` : ''}`
     : '* Working satellites in the CelesTrak active list, updated every few hours.';
   const m = M && M.mcdowell;
   if (!m) return { text: base, pct: null, gap: null };
-  const ours = M.orbits_fetched_at ? ` (${niceDate(M.orbits_fetched_at.slice(0, 10))})` : '';
+  const catAt = catalogDate(M), ours = catAt ? ` (${niceDate(catAt)})` : '';
   const age = (now - new Date(m.as_of + 'T00:00:00Z')) / 86400000, signed = (m.active - S.active) / S.active, gap = Math.abs(signed);
   const his = `An independently compiled count by astronomer Jonathan McDowell (${niceDate(m.as_of)}) is ${fmt(m.active)}`;
   if (age > 60) return { text: `${base} ${his}, too old to compare with today's figure.`, pct: null, gap: null };
@@ -41,6 +41,12 @@ export function sourceNote(S, M, now = new Date()) {
   }
   const pct = Math.round(gap * 100);
   return { text: `${base} ${his}, ${pct}% ${signed < 0 ? 'lower' : 'higher'} than the CelesTrak figure${ours}. The two lists use different rules for what counts as active.`, pct, gap };
+}
+
+// Date of the catalog the headline count comes from: CelesTrak's SATCAT version, else the orbits fetch, else the build.
+export function catalogDate(M) {
+  const t = (M.satcat && M.satcat.as_of) || M.orbits_fetched_at || M.built_at;
+  return t ? String(t).slice(0, 10) : null;
 }
 
 export function lastFullYear(L) {
@@ -57,7 +63,7 @@ export function values(d) {
   const built = new Date(M.built_at);
   return {
     SITE_NAME,
-    SRC_NOTE: sourceNote(S, M).text, ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
+    SRC_NOTE: sourceNote(S, M, new Date(), d.globe_count ?? null).text, CATALOG_DATE: catalogDate(M) ? niceDate(catalogDate(M)) : '', ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
     ORBITS_UPDATED: niceDate((M.orbits_fetched_at || M.built_at).slice(0, 10)),
     TOTAL_ATTEMPTS: fmt(L.total_attempts), THROUGH_YEAR: L.through.slice(0, 4), THROUGH_DATE: niceDate(L.through),
     LY: String(LY), REUSE_PCT: String(Math.round(100 * r.reflown / Math.max(1, r.flights))), REUSE_REFLOWN: fmt(r.reflown),

@@ -126,7 +126,7 @@ def launches() -> dict:
     first = [{"code": r.LVState, "country": origins[r.LVState]["country"], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
              for r in firsts.itertuples() if origins.get(r.LVState, {}).get("counts") == "yes"]
     unreviewed = [{"code": r.LVState, "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
-                  for r in firsts.itertuples() if r.LVState and r.LVState not in origins]
+                  for r in firsts.itertuples() if isinstance(r.LVState, str) and r.LVState and r.LVState not in origins]
     reviewed_on = max((r["reviewed"] for r in origins.values()), default=None)
     tot = pv.sum(axis=1)
     cut = last - pd.Timedelta(days=30)
@@ -220,12 +220,18 @@ def active_population(sat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     pay = live.OBJECT_TYPE.fillna("") == "PAY"
     center, otype = live.ORBIT_CENTER.fillna(""), live.ORBIT_TYPE.fillna("")
     free = pay & (center == "EA") & (otype == "ORB")
-    parents = sat.assign(k=sat.NORAD_CAT_ID.astype(str)).set_index("k")
-    earth_parent = {k for k, c, d in zip(parents.index, parents.ORBIT_CENTER.fillna(""), parents.DECAY_DATE.fillna(""))
-                    if c == "EA" and d == ""}
-    docked = pay & (otype == "DOC") & center.isin(earth_parent)
+    def norm(x) -> str:
+        x = str(x).strip()
+        return str(int(x)) if x.isdigit() else x
+    ids = sat.NORAD_CAT_ID.map(norm)
+    known = set(ids)
+    earth_parent = {k for k, c, d in zip(ids, sat.ORBIT_CENTER.fillna(""), sat.DECAY_DATE.fillna("")) if c == "EA" and d == ""}
+    parent = center.map(norm)
+    is_doc = pay & (otype == "DOC")
+    docked = is_doc & parent.isin(earth_parent)
+    unresolved = is_doc & ~parent.isin(known)
     keep = free | docked
-    pop = {"listed_active": int(len(live)), "independent": int(free.sum()), "docked": int(docked.sum()),
+    pop = {"listed_active": int(len(live)), "independent": int(free.sum()), "docked": int(docked.sum()), "docked_unresolved": int(unresolved.sum()),
            "excluded_not_payload": int((~pay).sum()),
            "excluded_not_earth_orbit": int((pay & ~keep).sum()),
            "excluded_sample": live[~keep].OBJECT_NAME.head(12).tolist()}

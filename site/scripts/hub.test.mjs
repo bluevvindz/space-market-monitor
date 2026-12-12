@@ -9,6 +9,16 @@ const d = {
   meta: { built_at: '2026-12-12T05:07:14+00:00', orbits_fetched_at: '2026-12-11T22:04:52+00:00' },
 };
 
+test('hub label keeps the old wording for a snapshot built before the Earth-orbit filter', () => {
+  const old = { ...d, satellites: { ...d.satellites, population: undefined } };
+  assert.match(hubFeed(old, values(old), d.meta.orbits_fetched_at, 1).stat.label, /^working satellites circling Earth as of/);
+});
+
+test('hub dates the count by the SATCAT version when known', () => {
+  const dd = { ...d, meta: { ...d.meta, satcat: { as_of: '2026-12-10T18:00:00+00:00' } } };
+  assert.match(hubFeed(dd, values(dd), dd.meta.satcat.as_of, 1).stat.label, /as of Dec 10, 2026\./);
+});
+
 test('hub v2 keeps v1 fields and dates the catalog, not the build', () => {
   const h = hubFeed(d, values(d), d.meta.orbits_fetched_at, 7);
   assert.equal(h.version, 2);
@@ -27,9 +37,10 @@ test('hub marks an old catalog stale', () => {
 });
 
 test('source note names the population and the globe subset', () => {
-  const v = values(d);
+  const v = values({ ...d, globe_count: 16954 });
   assert.match(v.SRC_NOTE, /active and in Earth orbit \(15 of them docked/);
-  assert.match(v.SRC_NOTE, /16,960 with published orbit data/);
+  assert.match(v.SRC_NOTE, /The globe draws 16,954 satellites from the separate CelesTrak list of current orbits, so its count differs\./);
+  assert.doesNotMatch(v.SRC_NOTE, /slightly|every few hours/);
 });
 
 import { sourceNote } from '../src/lib/values.js';

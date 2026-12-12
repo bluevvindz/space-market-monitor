@@ -25,3 +25,18 @@ def test_population_parts_must_add_up():
     S = {"active": 100, "population": {"independent": 90, "docked": 5, "excluded_not_earth_orbit": 0}, "starlink_share": 0.6,
          "gp_count": 100, "epoch_age_days_median": 1}
     assert any("do not add" in p for p in check_sats(S))
+
+
+def test_docked_parent_ids_are_normalised_and_unresolved_ones_block():
+    import pandas as pd
+
+    from orbit.checks import check_sats
+    from orbit.compute import active_population
+    cols = ["OBJECT_NAME", "NORAD_CAT_ID", "OBJECT_TYPE", "OPS_STATUS_CODE", "DECAY_DATE", "ORBIT_CENTER", "ORBIT_TYPE"]
+    sat = pd.DataFrame([["ISS", "25544", "PAY", "+", "", "EA", "ORB"],
+                        ["PROGRESS", "90001", "PAY", "+", "", "025544", "DOC"],     # zero-padded parent id
+                        ["GHOST", "90002", "PAY", "+", "", "99999", "DOC"]], columns=cols)
+    act, pop = active_population(sat)
+    assert pop["docked"] == 1 and pop["docked_unresolved"] == 1 and len(act) == 2
+    S = {"active": 2, "population": pop, "starlink_share": 0.6, "gp_count": 2, "epoch_age_days_median": 1}
+    assert any("not in the catalog" in p for p in check_sats(S))
