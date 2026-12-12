@@ -113,13 +113,6 @@ jobs:
           if [ "${{ steps.run.outcome }}" = "success" ] && [ "${{ steps.claims.outcome }}" = "success" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
           else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::error::run ${{ steps.run.outcome }}, claims ${{ steps.claims.outcome }}: nothing published"; fi
 
-      - name: Save the private store
-        if: always() && steps.verdict.outputs.ok == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: data_private
-          key: orbit-private-${{ github.run_id }}
-
       - name: Commit data snapshot
         id: commit
         if: always() && github.ref == 'refs/heads/main'
@@ -143,6 +136,15 @@ jobs:
             echo "::error::data branch push failed: nothing was published"
             exit 1
           fi
+
+      # Saved only once the validated snapshot is pushed, so the cached raw files and the published
+      # source timestamps always belong together.
+      - name: Save the private store
+        if: always() && steps.commit.outputs.data_sha != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data_private
+          key: orbit-private-${{ github.run_id }}
 
       # GitHub pauses scheduled workflows in public repos after 60 days without
       # repository activity. Bot pushes to the data branch may not count, so
@@ -171,6 +173,9 @@ jobs:
           CLAIMS_REPORT: ${{ runner.temp }}/claims_report.json
           PUBLISHED_MARKER: ${{ runner.temp }}/published
           PUSH_FAILED_MARKER: ${{ runner.temp }}/push_failed
+          VERDICT: ${{ steps.verdict.outputs.ok }}
+          RUN_OUTCOME: ${{ steps.run.outcome }}
+          CLAIMS_OUTCOME: ${{ steps.claims.outcome }}
         run: python scripts/alert.py
 
       - name: Upload run report

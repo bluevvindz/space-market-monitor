@@ -14,17 +14,19 @@ set -euo pipefail
 outcome="${1:?ok or failed}"
 DATA="${DATA:-data}"
 cd "$DATA"
+if [ "$outcome" != "ok" ]; then
+  # This run published nothing: record it as such, so it can never become the completeness baseline.
+  python3 -c "import json;r=json.load(open('run_report.json'));r.update(published=False,status='failed');json.dump(r,open('run_report.json','w'),indent=2,default=str)" 2>/dev/null || true
+  # Put each path back as the last good snapshot had it (absent if it had none), one at a time so one
+  # missing path can't stop the others from being restored.
+  for p in public raw state.json; do
+    rm -rf "$p"
+    if git rev-parse -q --verify HEAD >/dev/null && git cat-file -e "HEAD:$p" 2>/dev/null; then git checkout -q HEAD -- "$p"; fi
+  done
+fi
 tail -n 2000 run_log.jsonl > run_log.tmp 2>/dev/null || true
 python3 -c "import json;print(json.dumps(json.load(open('run_report.json'))))" >> run_log.tmp 2>/dev/null || true
 mv run_log.tmp run_log.jsonl
-if [ "$outcome" != "ok" ]; then
-  if git rev-parse -q --verify HEAD >/dev/null; then
-    git checkout -q HEAD -- public raw state.json 2>/dev/null || true
-    git clean -fdq public raw 2>/dev/null || true
-  else
-    rm -rf public raw state.json   # first run ever and it failed: publish nothing
-  fi
-fi
 git add -A
 git checkout -q --orphan data-squash-$$
 if git commit -q -m "data snapshot $(date -u +%Y-%m-%dT%H:%MZ) ($outcome)${RUN_ID:+ run $RUN_ID}"; then

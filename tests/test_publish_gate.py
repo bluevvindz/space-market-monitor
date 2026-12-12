@@ -129,3 +129,27 @@ def test_site_refuses_an_unvalidated_snapshot():
     assert not cs.ok({"gate": "blocked", "published": False, "status": "failed"})
     assert not cs.ok({"gate": "passed", "published": False, "status": "ok"})      # --no-publish run
     assert not cs.ok({})
+
+
+def test_failed_run_restores_even_when_last_good_lacks_a_path(tmp_path):
+    d = _repo(tmp_path)
+    _git(d, "rm", "-rq", "raw")
+    _git(d, "commit", "-qm", "no raw")
+    (d / "public" / "v1" / "meta.json").write_text('{"built_at": "bad"}')
+    (d / "raw" / "t").mkdir(parents=True)
+    (d / "raw" / "t" / "x").write_text("new")
+    (d / "run_report.json").write_text(json.dumps({"status": "ok", "gate": "passed", "published": True, "load": {"t": 5}}))
+    sha = _commit(tmp_path, "failed")
+    assert _git(d, "show", f"{sha}:public/v1/meta.json") == '{"built_at": "good"}'
+    assert "raw/" not in _git(d, "ls-tree", "-r", "--name-only", sha)
+    last = json.loads(_git(d, "show", f"{sha}:run_log.jsonl").splitlines()[-1])
+    assert last["published"] is False and last["status"] == "failed"     # never a completeness baseline
+
+
+def test_alert_treats_a_failed_verdict_as_failed(monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("al", ROOT / "scripts" / "alert.py")
+    al = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(al)
+    title, body, _ = al.describe({"status": "failed", "required_step": "claim guards skipped: nothing was published"})
+    assert "Not published" in body
