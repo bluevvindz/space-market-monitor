@@ -122,10 +122,23 @@ def launches() -> dict:
             "first": first, "total_attempts": int(tot.sum()), "recent": recent}
 
 
+def gcat_objects() -> pd.DataFrame:
+    """GCAT's standard catalog (S00001-S69999) plus its extended-ID file (S100000 on), one row per JCAT.
+    The extension is required: without it every new object since IDs passed S69999 is missing."""
+    parts = [_read("gcat_satcat")]
+    ext = table_root("gcat_satcat_ext") / "data.parquet"
+    if not ext.exists():
+        raise FileNotFoundError("GCAT extended catalog (gcat_satcat_ext) missing: refusing to count from the standard file alone")
+    parts.append(pd.read_parquet(ext))
+    S = pd.concat(parts, ignore_index=True)
+    return S[S.JCAT.fillna("") != ""].drop_duplicates("JCAT", keep="last")
+
+
 def in_orbit() -> dict:
     """Payloads in Earth orbit (working or not) at the end of each year, from GCAT alone, so every year
-    is counted the same way. An object counts from its launch date until its decay or end date."""
-    S = _read("gcat_satcat")
+    is counted the same way. An object counts from its launch date until its decay or end date.
+    Population: GCAT's standard + extended-ID catalogs (not every GCAT auxiliary catalog)."""
+    S = gcat_objects()
     P = S[S.Type.fillna("").str.startswith("P") & (S.Primary == "Earth")].copy()
 
     def day(col):
@@ -139,7 +152,22 @@ def in_orbit() -> dict:
     for y in years:
         t = min(pd.Timestamp(f"{y}-12-31"), pd.Timestamp(L))
         out.append(int(((ld <= t) & (dd.isna() | (dd > t)) & ~gone_undated).sum()))
-    return {"years": years, "payloads_in_orbit": out, "through": L}
+    ext = P.JCAT.str.extract(r"^S(\d+)$")[0].astype(float) >= 100_000
+    now = min(pd.Timestamp(L), pd.Timestamp(f"{years[-1]}-12-31"))
+    alive = (ld <= now) & (dd.isna() | (dd > now)) & ~gone_undated
+    return {"years": years, "payloads_in_orbit": out, "through": L, "definition": "GCAT standard + extended-ID catalogs",
+            "now_standard": int((alive & ~ext).sum()), "now_extended": int((alive & ext).sum()), "coverage": coverage(S)}
+
+
+def coverage(S: pd.DataFrame, days: int = 365) -> dict:
+    """Payloads GCAT's launch log says reached orbit in the last year, and how many the catalogs we read hold."""
+    L = _read("gcat_launchlog")
+    d = pd.to_datetime(L.Launch_Date.fillna("").str[:11].str.replace(r"\s+", " ", regex=True), format="%Y %b %d", errors="coerce")
+    recent = L[(d > d.max() - pd.Timedelta(days=days)) & L.Type.fillna("").str.startswith("P")
+               & L.Launch_Code.fillna("").str.match(r"^[OD]S") & L.JCAT.fillna("").str.match(r"^S\d+$")]
+    ids = set(S.JCAT)
+    missing = sorted(set(recent.JCAT) - ids)
+    return {"recent_payloads": int(recent.JCAT.nunique()), "missing": len(missing), "missing_sample": missing[:10]}
 
 
 def launches_through() -> str:

@@ -17,7 +17,7 @@ import traceback
 from orbit.core import Http, SourceResult, State, data_dir, load_sources_config, log, table_root, utcnow
 
 ORDER = ["gcat", "celestrak", "issnow", "ll2", "mcdowell", "nasa"]
-TABLES = {"gcat": ["gcat_launchlog", "gcat_orgs", "gcat_sites", "gcat_satcat"], "celestrak": ["celestrak_satcat", "celestrak_gp"],
+TABLES = {"gcat": ["gcat_launchlog", "gcat_orgs", "gcat_sites", "gcat_satcat", "gcat_satcat_ext"], "celestrak": ["celestrak_satcat", "celestrak_gp"],
           "issnow": ["iss_now"], "ll2": ["ll2_upcoming"], "mcdowell": ["mcdowell_active"], "nasa": ["nasa_textures"]}
 
 
