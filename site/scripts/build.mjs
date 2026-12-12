@@ -4,6 +4,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { load } from './data.mjs';
 import { values } from '../src/lib/values.js';
+import { checkAll } from '../src/orbit-model.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function render(d) {
@@ -36,6 +37,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.writeFileSync('dist/index.html', render(d));
   for (const f of ['launches.json', 'elements.json', 'meta.json', 'satellites.json', 'upcoming.json']) fs.copyFileSync(path.join(d.dir, f), `dist/data/${f}`);
   fs.copyFileSync('src/earth.json', 'dist/data/earth.json');
+  // Every record the globe draws is checked against SGP4 now and 6 hours out (audit 15). Records the fast
+  // model can't follow are drawn with SGP4; ones SGP4 can't propagate, or with elements over 14 days old,
+  // are left off and counted. A model that fails on a large share of records stops the build.
+  const els = JSON.parse(fs.readFileSync(path.join(d.dir, 'elements.json'), 'utf8'));
+  const chk = checkAll(els, Date.now());
+  fs.writeFileSync('dist/data/orbit_check.json', JSON.stringify(chk));
+  console.log(`orbit check: ${chk.records} records, ${chk.fast_ok} fast model ok, ${chk.sgp4} drawn with SGP4, ${chk.omitted} left off (${chk.stale_epochs} stale); worst ${JSON.stringify(chk.worst.slice(0, 3))}`);
+  if (chk.fast_ok + chk.sgp4 + chk.omitted !== chk.records) throw new Error('orbit check: records unaccounted for');
+  if ((chk.sgp4 + chk.omitted) / Math.max(1, chk.records) > 0.1) throw new Error(`orbit check: ${chk.sgp4 + chk.omitted} of ${chk.records} records fail the fast model or SGP4 (over 10%)`);
   await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: 'dist/app.js' });
   // hub.json: the hero's satellite count for the secondorderdata.com homepage card, built from the same
   // values (so the Starlink wording stays on its approved variants) and gated by the same claim check.

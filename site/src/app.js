@@ -1,6 +1,4 @@
-import { json2satrec } from '../node_modules/satellite.js/dist/io.js';
-import { propagate } from '../node_modules/satellite.js/dist/propagation.js';
-const satellite = { json2satrec, propagate };
+import { RE, D2R, prep as prepRec, gmst, prop, sgpRec as sgpFromRec, sgpAt } from './orbit-model.js';
 {
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10,14 +8,9 @@ const fmt=n=>n.toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EARTH,LAUNCH,SATS,LAST=2026,LY=2025,ACTIVE=0,UP=null,arcs=[];
 
-/* ---------- orbit model: Kepler + J2 secular drift ---------- */
-const MU=398600.4418,RE=6378.137,J2=1.08262668e-3,D2R=Math.PI/180;
-function prep(s){const [name,id,ep,mm,e,i,raan,argp,ma,,,,kind,yr]=s;const n=mm*2*Math.PI/86400,a=Math.cbrt(MU/(n*n)),p=a*(1-e*e),f=1.5*J2*(RE/p)**2*n,ci=Math.cos(i*D2R);
- return {name,id,rec:s,yr:yr||0,kind,t0:Date.parse(ep.endsWith('Z')?ep:ep+'Z'),n,a,e,i:i*D2R,O0:raan*D2R,w0:argp*D2R,M0:ma*D2R,Od:-f*ci,wd:f*(2-2.5*(1-ci*ci)),x:0,y:0,z:0}}
-function gmst(t){const jd=t/86400000+2440587.5;return ((280.46061837+360.98564736629*(jd-2451545))%360)*D2R}
-function prop(s,t,g){const dt=(t-s.t0)/1000;let M=(s.M0+s.n*dt)%(2*Math.PI),E=M;for(let k=0;k<6;k++)E=E-(E-s.e*Math.sin(E)-M)/(1-s.e*Math.cos(E));
- const nu=2*Math.atan2(Math.sqrt(1+s.e)*Math.sin(E/2),Math.sqrt(1-s.e)*Math.cos(E/2)),r=s.a*(1-s.e*Math.cos(E)),O=s.O0+s.Od*dt-g,u=s.w0+s.wd*dt+nu,cu=Math.cos(u),su=Math.sin(u),cO=Math.cos(O),sO=Math.sin(O),ci=Math.cos(s.i);
- s.x=r*(cO*cu-sO*su*ci);s.y=r*(sO*cu+cO*su*ci);s.z=r*su*Math.sin(s.i);return s}
+/* ---------- orbit model: site/src/orbit-model.js (checked against SGP4 for every record at build) ---------- */
+let CHECK={sgp4_ids:[],omitted_ids:[]};
+let SG=new Set();function prep(r){const s=prepRec(r);if(SG.has(r[1]))s.sgp=sgpFromRec(r);return s}
 function sunVec(t){const d=t/86400000+2440587.5-2451545,L=(280.46+0.9856474*d)*D2R,g=(357.528+0.9856003*d)*D2R,l=L+(1.915*Math.sin(g)+0.02*Math.sin(2*g))*D2R,ep=23.439*D2R,gm=gmst(t);
  const x=Math.cos(l),y=Math.cos(ep)*Math.sin(l),z=Math.sin(ep)*Math.sin(l);return [x*Math.cos(-gm)-y*Math.sin(-gm),x*Math.sin(-gm)+y*Math.cos(-gm),z]}
 
@@ -84,8 +77,7 @@ function elev(s,ox,oy,oz){const dx=s.x-ox,dy=s.y-oy,dz=s.z-oz,d=Math.hypot(dx,dy
 function ecef(s,g){const c=Math.cos(-g),sn=Math.sin(-g),x=s.x*c-s.y*sn,y=s.x*sn+s.y*c;s.x=x;s.y=y;return s}
 function obsVec(lat,lon){return [RE*Math.cos(lat*D2R)*Math.cos(lon*D2R),RE*Math.cos(lat*D2R)*Math.sin(lon*D2R),RE*Math.sin(lat*D2R)]}
 function sunlit(s,sv){const dot=s.x*sv[0]+s.y*sv[1]+s.z*sv[2];if(dot>0)return true;const px=s.x-dot*sv[0],py=s.y-dot*sv[1],pz=s.z-dot*sv[2];return Math.hypot(px,py,pz)>RE}
-function sgpRec(s){const r=s.rec;return satellite.json2satrec({OBJECT_NAME:r[0],OBJECT_ID:'',EPOCH:r[2],MEAN_MOTION:r[3],ECCENTRICITY:r[4],INCLINATION:r[5],RA_OF_ASC_NODE:r[6],ARG_OF_PERICENTER:r[7],MEAN_ANOMALY:r[8],EPHEMERIS_TYPE:0,CLASSIFICATION_TYPE:'U',NORAD_CAT_ID:r[1],ELEMENT_SET_NO:999,REV_AT_EPOCH:0,BSTAR:r[9],MEAN_MOTION_DOT:r[10],MEAN_MOTION_DDOT:r[11]})}
-function sgpAt(rec,t,o){const p=satellite.propagate(rec,new Date(t));const e=p&&p.position;if(!e)return null;const g=gmst(t),c=Math.cos(-g),sn=Math.sin(-g);o.x=e.x*c-e.y*sn;o.y=e.x*sn+e.y*c;o.z=e.z;return o}
+function sgpRec(s){return sgpFromRec(s.rec)}
 function passes(s,lat,lon,t0){const [ox,oy,oz]=obsVec(lat,lon),out=[],rec=sgpRec(s),q={x:0,y:0,z:0};let inP=null;
  for(let t=t0;t<t0+86400000;t+=20000){if(!sgpAt(rec,t,q))break;const el=elev(q,ox,oy,oz);
   if(el>10){const sv=sunVec(t),sunEl=Math.asin((sv[0]*ox+sv[1]*oy+sv[2]*oz)/RE)/D2R,vis=sunlit(q,sv)&&sunEl<-6;
@@ -224,7 +216,7 @@ function freshness(meta){const age=(Date.now()-Date.parse(meta.orbits_fetched_at
  else el.textContent=`Orbits updated ${ago}. Positions calculated live in your browser.`}
 
 /* ---------- load ---------- */
-Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta,up])=>{
+Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.json','orbit_check.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta,up,chk])=>{CHECK=chk;SG=new Set(chk.sgp4_ids);const omit=new Set(chk.omitted_ids.map(x=>x[0]));s=s.filter(r=>!omit.has(r[1]));
  EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);drawMix();freshness(meta);setInterval(()=>freshness(meta),600000);
  $('#scrub').max=LAST;
  size();ssize();revealN=0;requestAnimationFrame(t=>{lastReal=t;tick(t)});requestAnimationFrame(streakLoop);
