@@ -18,7 +18,7 @@ from orbit.core import State, data_dir, load_sources_config
 MAX_DROP = 0.25
 
 # raw table -> the source in config/sources.yml that fills it (default: the same name)
-TABLE_SOURCE = {"gcat_launchlog": "gcat", "gcat_orgs": "gcat", "gcat_sites": "gcat", "gcat_satcat": "gcat",
+TABLE_SOURCE = {"gcat_launchlog": "gcat", "gcat_orgs": "gcat", "gcat_sites": "gcat", "gcat_satcat": "gcat", "gcat_satcat_ext": "gcat",
                 "celestrak_satcat": "celestrak", "celestrak_gp": "celestrak", "iss_now": "issnow", "ll2_upcoming": "ll2", "mcdowell_active": "mcdowell", "nasa_textures": "nasa"}
 # The live ISS fix is one row by design.
 SKIP: set[str] = {"iss_now", "ll2_upcoming", "mcdowell_active", "nasa_textures"}

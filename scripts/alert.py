@@ -30,6 +30,8 @@ def gh(method: str, path: str, **kw):
 
 def describe(report: dict) -> tuple[str, str, str]:
     problems = []
+    if report.get("required_step"):
+        problems.append(f"**Not published:** {report['required_step']}. The site and the public data keep their last good versions.")
     if report.get("push_error"):
         problems.append("**Data push rejected: nothing was published.** The site and the public data keep their last "
                         "good versions, and every run fails the same way until the cause is fixed. GitHub said:")
@@ -46,6 +48,8 @@ def describe(report: dict) -> tuple[str, str, str]:
     for name, r in report.get("ingest", {}).items():
         if r.get("status") == "failed":
             problems.append(f"- Source **{name}** failed{' (critical)' if r.get('critical') else ''}: {r.get('error')}")
+    for w in report.get("warnings", []) or []:
+        problems.append(f"- {w}")
     for s in report.get("stale", []):
         problems.append(f"- Source **{s['source']}** is stale: last success "
                         f"{s['hours_since_success']}h ago (limit {s['stale_after_hours']}h). Last error: {s.get('last_error')}")
@@ -124,6 +128,13 @@ def main() -> int:
     if os.environ.get("PUSH_FAILED_MARKER") and push_failed.is_file():
         report["push_error"] = push_failed.read_text().strip() or "git push to the data branch failed"
         report["status"] = "failed"
+    # The workflow's own verdict: anything but an explicit pass means nothing was published, even when the
+    # report on disk is stale or the claim step died before writing its report (audit 03).
+    if os.environ.get("VERDICT") is not None and os.environ.get("VERDICT") != "true":
+        report["status"] = "failed"
+        report.setdefault("checks", [])
+        report["required_step"] = (f"a required step failed or was skipped (pipeline {os.environ.get('RUN_OUTCOME') or '?'}, "
+                                   f"claim guards {os.environ.get('CLAIMS_OUTCOME') or '?'}): nothing was published")
     gh("POST", f"/repos/{repo}/labels", json={"name": LABEL, "color": "d73a4a"})  # 422 if it exists: fine
     open_issues = gh("GET", f"/repos/{repo}/issues", params={"labels": LABEL, "state": "open"}).json()
     open_issue = open_issues[0] if isinstance(open_issues, list) and open_issues else None

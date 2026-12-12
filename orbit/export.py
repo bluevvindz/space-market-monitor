@@ -29,6 +29,24 @@ def _copy_textures() -> None:
         shutil.copyfile(f, dst / f.name)
 
 
+def satcat_version() -> dict:
+    """When the catalog behind the headline count was published and fetched (it updates less often than orbits)."""
+    import email.utils
+
+    from orbit.core import table_root
+    p = table_root("celestrak_satcat") / "version.json"
+    if not p.exists():
+        return {}
+    v = json.loads(p.read_text())
+    as_of = v.get("fetched_at")
+    if v.get("last_modified"):
+        try:
+            as_of = email.utils.parsedate_to_datetime(v["last_modified"]).isoformat()
+        except (TypeError, ValueError):
+            pass
+    return {"as_of": as_of, "fetched_at": v.get("fetched_at"), "checked_at": v.get("checked_at"), "last_modified": v.get("last_modified")}
+
+
 def export(result: dict) -> dict:
     S = dict(result["satellites"])
     elements = S.pop("elements")
@@ -38,7 +56,8 @@ def export(result: dict) -> dict:
     _write("upcoming.json", result.get("upcoming") or [])
     _copy_textures()
     _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
-                         "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
+                         "orbits_newest_epoch": S["newest_epoch"], "sources": result.get("sources") or {}, "satcat": satcat_version(),
+                         "orbits_fetched_at": (result.get("sources") or {}).get("celestrak", {}).get("fetched_at"), "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
                          "attribution": ATTRIBUTION})
     return {"launch_years": len(result["launches"]["years"]), "elements": len(elements)}
 

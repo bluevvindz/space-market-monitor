@@ -17,7 +17,7 @@ import traceback
 from orbit.core import Http, SourceResult, State, data_dir, load_sources_config, log, table_root, utcnow
 
 ORDER = ["gcat", "celestrak", "issnow", "ll2", "mcdowell", "nasa"]
-TABLES = {"gcat": ["gcat_launchlog", "gcat_orgs", "gcat_sites", "gcat_satcat"], "celestrak": ["celestrak_satcat", "celestrak_gp"],
+TABLES = {"gcat": ["gcat_launchlog", "gcat_orgs", "gcat_sites", "gcat_satcat", "gcat_satcat_ext"], "celestrak": ["celestrak_satcat", "celestrak_gp"],
           "issnow": ["iss_now"], "ll2": ["ll2_upcoming"], "mcdowell": ["mcdowell_active"], "nasa": ["nasa_textures"]}
 
 
@@ -34,6 +34,8 @@ def raw_missing(name: str) -> bool:
 
 def ingest(only: list[str] | None, force: bool, offline: bool) -> dict:
     cfg, state, http, results = load_sources_config(), State(), make_http(offline), {}
+    # Freshness is recorded per source, but these timestamps only reach the public files through a run that
+    # passes the gate (export copies them into meta.json). A failed run never advances what the site shows.
     for name in ORDER:
         c = cfg.get(name, {})
         if only and name not in only:
@@ -87,6 +89,13 @@ def stale_sources() -> list[dict]:
     return out
 
 
+def source_times() -> dict:
+    """When each source last delivered data, and the publisher's own date, for the page (never the build time)."""
+    st = State()
+    return {n: {"fetched_at": st.source(n).get("last_success_at"), "data_as_of": st.source(n).get("last_data_date")}
+            for n in ORDER if st.source(n).get("last_success_at")}
+
+
 def cmd_run(args) -> int:
     from orbit import checks, completeness, compute
     from orbit import export as exp
@@ -94,12 +103,23 @@ def cmd_run(args) -> int:
     report: dict = {"run_at": utcnow().isoformat(), "published": False}
     report["ingest"] = ingest(args.only, args.force, args.offline)
     problems: list[str] = []
+    # A critical source that failed this run blocks publishing outright (audit 03, Dec 11 2026: a CelesTrak
+    # timeout left the gate passing on the previous run's raw files, and the site was rebuilt with a new
+    # update time on unchanged data). A source that was simply not due keeps its last good raw files and
+    # its real fetch time, which export carries to the page.
+    cfg = load_sources_config()
+    for name, r in report["ingest"].items():
+        if r.get("status") == "failed" and cfg.get(name, {}).get("critical"):
+            problems.append(f"source {name} (critical) failed this run: {r.get('error')}")
+        elif r.get("status") == "not_due" and cfg.get(name, {}).get("critical") and raw_missing(name):
+            problems.append(f"source {name} (critical) was not due but its raw files are missing")
     try:
         report["load"] = row_counts()
         report["completeness"] = completeness.check(report["load"])
         problems += [p["detail"] for p in report["completeness"]]
         if not problems:
             result = compute.build()
+            result["sources"] = source_times()
             report["headline"] = {"active": result["satellites"]["active"], "starlink": result["satellites"]["starlink"],
                                   "launches_through": result["launches"]["through"], "iss": result.get("iss")}
             problems += checks.run(result, offline=args.offline)
@@ -118,11 +138,15 @@ def cmd_run(args) -> int:
             report["export"] = exp.export(result)
             report["published"] = True
     report["stale"] = stale_sources()
+    unrev = result["launches"].get("origins_unreviewed") if report.get("published") else None
+    if unrev:   # warning, not a blocker: the page keeps the last reviewed list
+        report["warnings"] = [f"launch origins: {u['code']} first reached orbit {u['date']} ({u['rocket']}) and is not "
+                              "in config/launch_origins.csv; review it before the country count can change" for u in unrev]
     failed = [(n, r) for n, r in report["ingest"].items() if r.get("status") == "failed"]
     critical = [n for n, r in failed if r.get("critical")]
     if report["gate"] == "blocked" or critical:
         report["status"] = "failed"
-    elif failed or report["stale"]:
+    elif failed or report["stale"] or report.get("warnings"):
         report["status"] = "degraded"
     else:
         report["status"] = "ok"

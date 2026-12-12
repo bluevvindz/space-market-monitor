@@ -62,7 +62,8 @@ def launchlog() -> str:
         code = "OS" if ok else "OF"
         for k in range(4):
             kind, name = ("P", "Starlink" if lv.startswith("Falcon") and y >= 2019 else "Sat") if k < 3 else ("R2", "Stage 2")
-            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name, f"S{i}", "X", st, lv, fid, "-",
+            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name,
+                                   f"S{100000 + i * 3 + k}" if y == 2026 and k < 3 and i < 200 else "-", "X", st, lv, fid, "-",
                                    "SITE" + str(i % 12), "P", "-", "-", ag, st, code, "x"]))
     return "\n".join(rows) + "\n"
 
@@ -103,6 +104,13 @@ def satcat() -> str:
     rows = ["OBJECT_NAME,OBJECT_ID,NORAD_CAT_ID,OBJECT_TYPE,OPS_STATUS_CODE,OWNER,LAUNCH_DATE,LAUNCH_SITE,DECAY_DATE,PERIOD,INCLINATION,APOGEE,PERIGEE,RCS,DATA_STATUS_CODE,ORBIT_CENTER,ORBIT_TYPE"]
     for name, nid, _mm, inc in elements():
         rows.append(f"{name},2024-001A,{nid},PAY,+,US,2024-01-01,AFETR,,95,{inc},550,540,,,EA,ORB")
+    # Active-status entries the headline must leave out or treat specially (audit 08)
+    rows += ["VOYAGER 1,1977-084A,10321,PAY,+,US,1977-09-05,AFETR,,,,,,,,SS,ORB",          # heliocentric
+             "LRO,2009-031A,35315,PAY,+,US,2009-06-18,AFETR,,,,,,,,MO,ORB",                 # lunar orbit
+             "FREGAT R/B,2019-038C,44425,R/B,+,CIS,2019-07-05,PKMTR,,,,,,,,EA,ORB",         # rocket body
+             "PROGRESS MS-30,2025-001A,90001,PAY,+,CIS,2025-01-01,TYMSC,,,,,,,,25544,DOC",  # docked to the ISS
+             "OLD DOCKED,2001-001A,90002,PAY,+,US,2001-01-01,AFETR,,,,,,,,90003,DOC",       # parent decayed
+             "OLD STATION,2001-001B,90003,PAY,D,US,2001-01-01,AFETR,2005-01-01,,,,,,,EA,IMP"]
     nid = 1
     for y, s in successes_by_year().items():
         for k in range(1, s + 1):
@@ -151,8 +159,19 @@ def gcat_satcat() -> str:
     return "\n".join(rows) + "\n"
 
 
+def gcat_satcat_ext() -> str:
+    """GCAT's extended-ID file: objects numbered from S100000 (the standard file stops at S69999)."""
+    rows = ["#JCAT\tSatcat\tLaunch_Tag\tPiece\tType\tName\tPLName\tLDate\tParent\tSDate\tPrimary\tDDate\tStatus",
+            "# Updated 2026 Dec  8"]
+    for k in range(600):
+        rows.append(f"S{100000 + k}\t{90000 + k}\t2026-050\t2026-050A\tP\tStarlink-{k}\tStarlink\t2026 Jun  1\t-\t-\tEarth\t-\tO")
+    return "\n".join(rows) + "\n"
+
+
 class FixtureHttp:
     def get(self, url: str, **kw) -> Resp:
+        if "cat/satcat100k.tsv" in url:
+            return Resp(gcat_satcat_ext())
         if "cat/satcat.tsv" in url:
             return Resp(gcat_satcat())
         if "launchlog.tsv" in url:
