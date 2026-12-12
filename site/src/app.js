@@ -113,7 +113,7 @@ function intro(done){if(RM){done();return}const el=$('#intro'),iy=$('#iy'),ic=$(
   revealN=SATS.findIndex(s=>s.yr>y);if(revealN<0)revealN=SATS.length;const cn=Math.round(ACTIVE*revealN/SATS.length);$('#activeN').textContent=fmt(cn);$('#icount').textContent=fmt(revealN)+' launched by then still work today';if(k>0.82)el.style.opacity=String(1-(k-0.82)/0.18);if(k<1)requestAnimationFrame(f);else fin()})(performance.now())}
 
 /* ---------- launch race ---------- */
-const ERAS=[[1957,1969,'Space race','The Soviet Union and the US race to orbit, then to the Moon.','Space race'],[1970,1991,'Soviet workhorse years','The USSR flies about three of every four launches on Earth, many of them short-lived spy satellites.','Soviet years'],[1992,2015,'The long lull','After the Soviet collapse, launches drop by about a third from the Cold War pace and stay there for more than 20 years.','Long lull'],[2016,2019,'Reused rockets arrive','SpaceX lands its first booster in late 2015 and reflies its first used booster in 2017. Cheaper flights change the math.','Reuse'],[2020,9999,'The constellation boom','Starlink, OneWeb and China\'s new networks need thousands of satellites. Launches triple. China flies the second most.','Boom']];
+const ERAS=[[1957,1969,'Space race','The Soviet Union and the US race to orbit, then to the Moon.','Space race'],[1970,1991,'Soviet workhorse years','The USSR flies about three of every four launches on Earth, many of them short-lived spy satellites.','Soviet years'],[1992,2015,'The long lull','After the Soviet collapse, launches drop by about a third from the Cold War pace and stay there for more than 20 years.','Long lull'],[2016,2019,'Reused rockets arrive','SpaceX lands its first booster in late 2015 and reflies its first used booster in 2017. Cheaper flights change the math.','Reuse'],[2020,9999,'The constellation boom','Starlink, OneWeb and China\'s new networks need thousands of satellites. Launches triple between 2019 and the last full year.','Boom']];
 let yr=1957,playing=false,ptimer=null;
 const sc=$('#streaks'),sx=sc.getContext('2d');let SW=0,SH=0,shots=[];
 function ssize(){const d=Math.min(2,devicePixelRatio||1);SW=sc.clientWidth;SH=sc.clientHeight;sc.width=SW*d;sc.height=SH*d;sx.setTransform(d,0,0,d,0,0)}
@@ -128,8 +128,8 @@ function streakLoop(now){sx.clearRect(0,0,SW,SH);shots=shots.filter(s=>now-s.t<9
  requestAnimationFrame(streakLoop)}
 function setYear(y,anim){yr=y;const i=y-1957,tot=LAUNCH.groups.reduce((a,g)=>a+LAUNCH.series[g][i],0),f=LAUNCH.fails[i];
  $('#ybig').textContent=y;$('#scrub').value=y;
- $('#ysub').innerHTML=`<b>${fmt(tot)}</b> orbital launch attempts${f?` &middot; ${f} failed`:''}${y===LAST?' &middot; so far':''}`;
- const e=ERAS.find(e=>y>=e[0]&&y<=e[1]);$('#era').innerHTML=`<div class="k">${e[0]} to ${e[1]>=LAST?'now':e[1]}</div><div class="t">${esc(e[2])}</div><div class="dim sm">${esc(e[3])}</div>`;
+ const um=(LAUNCH.unmapped||[])[i]||0;$('#ysub').innerHTML=`<b>${fmt(tot)}</b> orbital launch attempts${f?` &middot; ${f} failed`:''}${y===LAST?' &middot; so far':''}${um?` &middot; ${um} not on the map (launch site uncertain)`:''}`;
+ const e=ERAS.find(e=>y>=e[0]&&y<=e[1]),bc=(LAUNCH.by_country||{})[y]||[];$('#era').innerHTML=`<div class="k">${e[0]} to ${e[1]>=LAST?'now':e[1]}</div><div class="t">${esc(e[2])}</div><div class="dim sm">${esc(e[3])}</div>${bc.length?`<div class="dim sm">In ${y}, by the rocket's country: ${bc.slice(0,3).map(c=>`${esc(c[0])} ${c[1]}`).join(', ')}.</div>`:''}`;
  const top=LAUNCH.top[y]||[],mx=Math.max(1,...top.map(t=>t[1]));
  $('#bars').innerHTML=top.map(t=>`<div class="bar"><span class="n">${esc(t[0])}</span><span class="tr"><span class="fill" style="display:block;width:${(100*t[1]/mx).toFixed(1)}%;background:${t[0]==='SpaceX'?'#f2f5ff':'#ff7a2f'}"></span></span><span class="v">${t[1]}</span></div>`).join('');
  drawMap();if(anim)fire();drawArea()}

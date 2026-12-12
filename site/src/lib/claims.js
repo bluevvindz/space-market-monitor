@@ -18,11 +18,9 @@ export const CLAIMS = [
     test: L => { const first = Object.entries(L.reuse).filter(([, r]) => r.reflown > 0).map(([y]) => +y).sort()[0]; return first === 2017 || `first reflight year in data: ${first}`; } },
   { id: 'first-reflight-plate', page: 'rockets that land', quote: 'In 2017, SpaceX reflew a first stage for the first time.',
     test: L => Object.entries(L.reuse).filter(([, r]) => r.reflown > 0).map(([y]) => +y).sort()[0] === 2017 || 'first reflight is not 2017' },
-  { id: 'boom-triple', page: 'launch race', quote: 'Launches triple.',
+  { id: 'boom-triple', page: 'launch race', quote: 'Launches triple between 2019 and the last full year.',
     test: L => { const r = tot(L, lastFullYear(L)) / tot(L, 2019); return (r >= 2.7 && r < 3.5) || `latest full year is ${r.toFixed(2)}x 2019`; } },
   { id: 'starlink-begins-2019', page: 'intro', quote: "[2019,'Starlink begins.']",
     test: L => { const i = L.years.indexOf(2019); return (L.starlink[i] > 0 && L.starlink[i - 1] === 0) || 'first Starlink year is not 2019'; } },
-  { id: 'china-second', page: 'launch race', quote: 'China flies the second most.',
-    test: L => { const ly = lastFullYear(L), i = ly - L.years[0]; const r = L.groups.map(g => [g, L.series[g][i]]).sort((a, b) => b[1] - a[1]); return r[1][0] === 'China' || `second in ${ly} is ${r[1][0]}`; } },
   { id: 'cold-war-ends', page: 'intro', quote: "[1991,'The Soviet Union ends.']", test: () => true },
 ];

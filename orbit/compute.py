@@ -26,6 +26,10 @@ NICE = {"SPX": "SpaceX", "CALT": "CASC (China)", "SAST": "CASC (China)", "CASC":
         "ILS": "ILS", "ADCOM": "US Air Force", "SAC": "US Air Force", "SEALAUNCH": "Sea Launch", "CECLES": "Europe (ELDO)"}
 COUNTRY = {"SU": "Soviet Union", "US": "United States", "F": "France", "J": "Japan", "CN": "China", "UK": "United Kingdom",
            "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "NZ": "New Zealand", "D": "Germany"}
+# Rocket's country for year-by-year comparisons (GCAT LVState). Joint European rockets grouped as Europe.
+STATE_NAME = {"US": "United States", "SU": "Russia / USSR", "RU": "Russia / USSR", "CN": "China", "J": "Japan", "IN": "India",
+              "F": "Europe", "I-ESA": "Europe", "I-ELDO": "Europe", "F-ESA": "Europe", "I": "Europe", "D": "Europe", "UK": "Europe",
+              "NZ": "New Zealand", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "CYM": "Sea Launch (multinational)"}
 ACTIVE_CODES = {"+", "P", "B", "S", "X"}   # CelesTrak: operational, partly, backup, spare, extended mission
 
 
@@ -92,10 +96,21 @@ def launches() -> dict:
     S = _read("gcat_sites").drop_duplicates("Site")
     S["lon"] = pd.to_numeric(S.Longitude, errors="coerce")
     S["lat"] = pd.to_numeric(S.Latitude, errors="coerce")
-    ls = la.groupby(["yr", "Launch_Site"]).size().reset_index(name="n").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site")
+    # Map position: where the rocket actually started its climb to orbit. Air launches (Pegasus, LauncherOne)
+    # take off from an airfield; GCAT's Ascent_Site is the drop point, used when it has coordinates.
+    xy = S.set_index("Site")[["lon", "lat"]].dropna()
+    asc = la.Ascent_Site.fillna("-").where(la.Ascent_Site.fillna("-").isin(xy.index), None)
+    la["map_site"] = asc.fillna(la.Launch_Site)
+    ls = la.groupby(["yr", "map_site"]).size().reset_index(name="n").join(xy, on="map_site")
+    unmapped = ls[ls.lon.isna()].groupby("yr").n.sum().reindex(years, fill_value=0)   # e.g. 2021-U01: site uncertain
     ls = ls.dropna(subset=["lon", "lat"])
     sites = {str(int(y)): [[round(r.lon, 1), round(r.lat, 1), int(r.n)] for r in g.itertuples()] for y, g in ls.groupby("yr")}
-    f9 = la[la.LV_Type.fillna("").str.startswith("Falcon")].copy()
+    # Launches by the rocket's country (jurisdiction), for year-specific comparisons of like with like.
+    la["country"] = [STATE_NAME.get(c, "Other") for c in la.LVState.fillna("")]
+    by_country = {str(y): [[k, int(v)] for k, v in g.country.value_counts().head(4).items()] for y, g in la.groupby("yr")}
+    # Booster reuse is measured on Falcon 9 only. GCAT's Flight_ID records the core stage, which on Falcon Heavy
+    # is just the center core; its two side boosters (often reflown) are not in the data (audit 20).
+    f9 = la[la.LV_Type.fillna("").str.match(r"^Falcon 9")].copy()
     f9["b"] = pd.to_numeric(f9.Flight_ID.fillna("").str.extract(r"B\d{4}\.(\d+)")[0], errors="coerce")
     reuse = {str(int(y)): {"flights": int(len(g)), "reflown": int((g.b > 1).sum()),
                            "max_booster_flight": int(g.b.max()) if g.b.notna().any() else 0}
@@ -117,7 +132,8 @@ def launches() -> dict:
     return {"through": last.strftime("%Y-%m-%d"), "groups": GROUPS, "years": years,
             "series": {g: [int(pv.loc[y].get(g, 0)) for y in years] for g in GROUPS},
             "totals": [int(tot[y]) for y in years], "successes": [int(ok_by_year[y]) for y in years],
-            "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse,
+            "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse, "reuse_scope": "Falcon 9",
+            "unmapped": [int(unmapped[y]) for y in years], "by_country": by_country,
             "payloads": [int(payloads[y]) for y in years], "starlink": [int(starlink[y]) for y in years],
             "first": first, "total_attempts": int(tot.sum()), "recent": recent}
 

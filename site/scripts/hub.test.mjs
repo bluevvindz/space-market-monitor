@@ -54,3 +54,12 @@ test('a stale McDowell count is shown as too old, never hidden or compared', () 
 test('legacy data without the population keeps the old wording', () => {
   assert.match(sourceNote({ active: 17687 }, { mcdowell: null }).text, /^\* Working satellites in the CelesTrak active list/);
 });
+
+import { ratio } from '../src/lib/values.js';
+test('growth ratios round once, at display (audit 26)', () => {
+  assert.equal(ratio(4570, 539), '8.5');      // 8.4787x: the old floor showed 8.4
+  assert.equal(ratio(4570 - 3193, 539 - 120), '3.3');
+  assert.equal(ratio(20109, 4900), '4.1');
+  assert.equal(ratio(10, 5), '2');
+  assert.equal(ratio(1, 0), null);            // zero denominator
+});
