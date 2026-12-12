@@ -1,0 +1,34 @@
+{
+  "run_at": "2026-12-12T17:29:56+00:00",
+  "status": "ok",
+  "gate": "passed",
+  "published": true,
+  "failed_sources": [],
+  "stale": [],
+  "sources": {
+    "gcat": {
+      "status": "not_due",
+      "rows": null
+    },
+    "celestrak": {
+      "status": "ok",
+      "rows": 16963
+    },
+    "issnow": {
+      "status": "ok",
+      "rows": 1
+    },
+    "ll2": {
+      "status": "ok",
+      "rows": 10
+    },
+    "mcdowell": {
+      "status": "not_due",
+      "rows": null
+    },
+    "nasa": {
+      "status": "not_due",
+      "rows": null
+    }
+  }
+}

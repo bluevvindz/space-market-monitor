@@ -1,0 +1,88 @@
+{
+  "run_at": "2026-12-12T17:29:56+00:00",
+  "published": true,
+  "ingest": {
+    "gcat": {
+      "status": "not_due",
+      "hours_since_success": 7.72
+    },
+    "celestrak": {
+      "status": "ok",
+      "rows": 16963,
+      "detail": {
+        "satcat": "not_due",
+        "last_modified": "Sat, 12 Dec 2026 08:51:20 GMT",
+        "fetched_at": "2026-12-12T11:30:02+00:00",
+        "gp": 16963,
+        "newest_epoch": "2026-12-15"
+      }
+    },
+    "issnow": {
+      "status": "ok",
+      "rows": 1,
+      "detail": {
+        "timestamp": 1797096607,
+        "latitude": -49.486976879448,
+        "longitude": 85.364582272601,
+        "altitude_km": 438.65805173263
+      }
+    },
+    "ll2": {
+      "status": "ok",
+      "rows": 10,
+      "detail": {
+        "next": "Electron | BlackSky Gen-3 6",
+        "net": "2026-12-13T12:15:00Z"
+      }
+    },
+    "mcdowell": {
+      "status": "not_due",
+      "hours_since_success": 7.72
+    },
+    "nasa": {
+      "status": "not_due",
+      "hours_since_success": 33.96
+    }
+  },
+  "load": {
+    "gcat_launchlog": 32435,
+    "gcat_orgs": 4149,
+    "gcat_sites": 712,
+    "gcat_satcat": 69999,
+    "gcat_satcat_ext": 1651,
+    "celestrak_satcat": 71648,
+    "celestrak_gp": 16963,
+    "iss_now": 1,
+    "ll2_upcoming": 10,
+    "mcdowell_active": 1,
+    "nasa_textures": 2
+  },
+  "completeness": [],
+  "headline": {
+    "active": 17622,
+    "starlink": 11157,
+    "launches_through": "2026-12-11",
+    "iss": {
+      "at": "2026-12-12T17:30:07+00:00",
+      "ours": [
+        -49.31,
+        85.36
+      ],
+      "theirs": [
+        -49.49,
+        85.36
+      ],
+      "distance_km": 19.7,
+      "fix_age_hours": 0.0
+    }
+  },
+  "checks": [],
+  "gate": "passed",
+  "export": {
+    "launch_years": 70,
+    "elements": 16963
+  },
+  "stale": [],
+  "status": "ok",
+  "failed_sources": []
+}

@@ -1,0 +1,96 @@
+{
+  "sources": {
+    "celestrak": {
+      "consecutive_failures": 0,
+      "detail": {
+        "fetched_at": "2026-12-12T11:30:02+00:00",
+        "gp": 16963,
+        "last_modified": "Sat, 12 Dec 2026 08:51:20 GMT",
+        "newest_epoch": "2026-12-15",
+        "satcat": "not_due"
+      },
+      "last_attempt_at": "2026-12-12T17:29:56+00:00",
+      "last_data_date": "2026-12-15",
+      "last_error": null,
+      "last_success_at": "2026-12-12T17:29:58+00:00",
+      "rows": 16963,
+      "status": "ok"
+    },
+    "gcat": {
+      "consecutive_failures": 0,
+      "detail": {
+        "file_updated": {
+          "gcat_launchlog": "2026 Dec 11 2304:31",
+          "gcat_orgs": "2026 Dec 11 2304:49",
+          "gcat_satcat": "2026 Dec 11 2305:54",
+          "gcat_satcat_ext": "2026 Dec 11 2305:57",
+          "gcat_sites": "2026 Dec 11 2304:49"
+        },
+        "gcat_launchlog": 32435,
+        "gcat_orgs": 4149,
+        "gcat_satcat": 69999,
+        "gcat_satcat_ext": 1651,
+        "gcat_sites": 712,
+        "gcat_updated": "2026 Dec 11 2304:31"
+      },
+      "last_attempt_at": "2026-12-12T09:46:38+00:00",
+      "last_data_date": "2026 Dec 11 2304:31",
+      "last_error": null,
+      "last_success_at": "2026-12-12T09:46:40+00:00",
+      "rows": 108946,
+      "status": "ok"
+    },
+    "issnow": {
+      "consecutive_failures": 0,
+      "detail": {
+        "altitude_km": 438.65805173263,
+        "latitude": -49.486976879448,
+        "longitude": 85.364582272601,
+        "timestamp": 1797096607
+      },
+      "last_attempt_at": "2026-12-12T17:29:58+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-12T17:30:07+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "ll2": {
+      "consecutive_failures": 0,
+      "detail": {
+        "net": "2026-12-13T12:15:00Z",
+        "next": "Electron | BlackSky Gen-3 6"
+      },
+      "last_attempt_at": "2026-12-12T17:30:07+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-12T17:30:07+00:00",
+      "rows": 10,
+      "status": "ok"
+    },
+    "mcdowell": {
+      "consecutive_failures": 0,
+      "detail": {
+        "active": 17316,
+        "as_of": "2026-11-26",
+        "fetched_at": "2026-12-12T09:46:49+00:00",
+        "starlink": 11177
+      },
+      "last_attempt_at": "2026-12-12T09:46:49+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-12T09:46:49+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "nasa": {
+      "consecutive_failures": 0,
+      "detail": {
+        "day": "BlueMarble_NextGeneration",
+        "night": "VIIRS_Black_Marble"
+      },
+      "last_attempt_at": "2026-12-11T07:32:21+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-11T07:32:32+00:00",
+      "rows": 2,
+      "status": "ok"
+    }
+  }
+}
