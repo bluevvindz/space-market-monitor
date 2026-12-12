@@ -6,7 +6,7 @@ from orbit import compute, testing
 from orbit.core import SourceError, raw_dir, write_parquet
 from orbit.sources import gcat
 
-COLS = ["JCAT", "Type", "LDate", "DDate", "Primary", "Status"]
+COLS = ["JCAT", "Name", "Type", "LDate", "DDate", "Primary", "Status"]
 
 
 @pytest.fixture
@@ -23,14 +23,14 @@ def _cat(table, rows):
 
 
 def test_union_counts_both_files_once_with_end_dates(env):
-    _cat("gcat_satcat", [["S69999", "P", "2019 Mar  1", "-", "Earth", "O"],            # boundary, in orbit
-                         ["S00001", "P", "1957 Oct  4", "1958 Jan  4", "Earth", "R"],   # decayed
-                         ["S00002", "P", "2010 Jan  1", "2015 ?", "Earth", "R"],        # ended, date unknown: never counted
-                         ["S00003", "P", "2010 Jan  1", "-", "Sun", "O"]])              # not Earth
-    _cat("gcat_satcat_ext", [["S100000", "P", "2026 Jun  1", "-", "Earth", "O"],       # boundary
-                             ["S100001", "P", "2026 Jun  1", "2026 Nov  1", "Earth", "R"],   # acquired an end date
-                             ["S100002", "P", "2026 Dec  9", "-", "Earth", "O"],
-                             ["S100002", "P", "2026 Dec  9", "-", "Earth", "O"]])       # duplicate row
+    _cat("gcat_satcat", [["S69999", "x", "P", "2019 Mar  1", "-", "Earth", "O"],            # boundary, in orbit
+                         ["S00001", "x", "P", "1957 Oct  4", "1958 Jan  4", "Earth", "R"],   # decayed
+                         ["S00002", "x", "P", "2010 Jan  1", "2015 ?", "Earth", "R"],        # ended, date unknown: never counted
+                         ["S00003", "x", "P", "2010 Jan  1", "-", "Sun", "O"]])              # not Earth
+    _cat("gcat_satcat_ext", [["S100000", "x", "P", "2026 Jun  1", "-", "Earth", "O"],       # boundary
+                             ["S100001", "x", "P", "2026 Jun  1", "2026 Nov  1", "Earth", "R"],   # acquired an end date
+                             ["S100002", "x", "P", "2026 Dec  9", "-", "Earth", "O"],
+                             ["S100002", "x", "P", "2026 Dec  9", "-", "Earth", "O"]])       # duplicate row
     o = compute.in_orbit()
     assert o["payloads_in_orbit"][o["years"].index(2019)] == 1
     assert o["payloads_in_orbit"][-1] == 3
@@ -39,15 +39,15 @@ def test_union_counts_both_files_once_with_end_dates(env):
 
 
 def test_missing_extension_refuses_to_count(env):
-    _cat("gcat_satcat", [["S69999", "P", "2019 Mar  1", "-", "Earth", "O"]])
+    _cat("gcat_satcat", [["S69999", "x", "P", "2019 Mar  1", "-", "Earth", "O"]])
     with pytest.raises(FileNotFoundError):
         compute.in_orbit()
 
 
 def test_coverage_flags_new_ids_in_neither_file(env):
     from orbit import checks
-    _cat("gcat_satcat", [["S69999", "P", "2019 Mar  1", "-", "Earth", "O"]])
-    _cat("gcat_satcat_ext", [["S100000", "P", "2026 Jun  1", "-", "Earth", "O"]])
+    _cat("gcat_satcat", [["S69999", "x", "P", "2019 Mar  1", "-", "Earth", "O"]])
+    _cat("gcat_satcat_ext", [["S100000", "x", "P", "2026 Jun  1", "-", "Earth", "O"]])
     log = pd.DataFrame([{"Launch_Tag": "2026-001", "Launch_Date": "2026 Dec  9", "Type": "P", "JCAT": f"S1{k:05d}",
                          "Launch_Code": "OS", "Name": "x"} for k in range(1, 40)])
     write_parquet(log, raw_dir("gcat_launchlog") / "data.parquet")
@@ -77,7 +77,7 @@ def test_extension_schema_drift_and_range(env):
     good = testing.gcat_satcat_ext()
     with pytest.raises(SourceError, match="missing columns"):
         gcat.run({}, _Http(good.replace("DDate", "D_Date")))
-    with pytest.raises(SourceError, match="standard catalog's range"):
+    with pytest.raises(SourceError, match="outside its range"):
         gcat.run({}, _Http(good.replace("S100005\t", "S69000\t")))
     with pytest.raises(SourceError, match="rows"):
         gcat.run({}, _Http("\n".join(good.splitlines()[:50])))

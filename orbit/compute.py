@@ -156,7 +156,8 @@ def in_orbit() -> dict:
     now = min(pd.Timestamp(L), pd.Timestamp(f"{years[-1]}-12-31"))
     alive = (ld <= now) & (dd.isna() | (dd > now)) & ~gone_undated
     return {"years": years, "payloads_in_orbit": out, "through": L, "definition": "GCAT standard + extended-ID catalogs",
-            "now_standard": int((alive & ~ext).sum()), "now_extended": int((alive & ext).sum()), "coverage": coverage(S)}
+            "now_standard": int((alive & ~ext).sum()), "now_extended": int((alive & ext).sum()),
+            "now_extended_starlink": int((alive & ext & P.Name.fillna("").str.startswith("Starlink")).sum()), "coverage": coverage(S)}
 
 
 def coverage(S: pd.DataFrame, days: int = 365) -> dict:

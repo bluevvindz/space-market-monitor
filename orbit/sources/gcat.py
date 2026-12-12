@@ -51,10 +51,11 @@ def run(cfg: dict, http) -> SourceResult:
             raise SourceError(f"{table}: GCAT layout changed, missing columns {sorted(missing)}")
         if len(df) < MIN_ROWS[table]:
             raise SourceError(f"{table}: only {len(df)} rows (expected at least {MIN_ROWS[table]})")
-        if table == "gcat_satcat_ext":
+        if table in ("gcat_satcat", "gcat_satcat_ext"):
             num = pd.to_numeric(df.JCAT.str.extract(r"^S(\d+)$")[0], errors="coerce")
-            if (num <= STANDARD_LAST_ID).any():
-                raise SourceError(f"{table}: {(num <= STANDARD_LAST_ID).sum()} IDs inside the standard catalog's range")
+            bad = (num <= STANDARD_LAST_ID) if table == "gcat_satcat_ext" else (num > STANDARD_LAST_ID)
+            if bad.any():
+                raise SourceError(f"{table}: {int(bad.sum())} IDs outside its range (GCAT may have reshuffled its catalog files)")
         write_parquet(df, raw_dir(table) / "data.parquet")
         detail[table] = len(df)
         rows += len(df)

@@ -62,7 +62,8 @@ def launchlog() -> str:
         code = "OS" if ok else "OF"
         for k in range(4):
             kind, name = ("P", "Starlink" if lv.startswith("Falcon") and y >= 2019 else "Sat") if k < 3 else ("R2", "Stage 2")
-            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name, "-", "X", st, lv, fid, "-",
+            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name,
+                                   f"S{100000 + i * 3 + k}" if y == 2026 and k < 3 and i < 200 else "-", "X", st, lv, fid, "-",
                                    "SITE" + str(i % 12), "P", "-", "-", ag, st, code, "x"]))
     return "\n".join(rows) + "\n"
 
