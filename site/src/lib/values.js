@@ -69,7 +69,7 @@ export function values(d) {
     IO_2019: fmt(L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)]), IO_NOW: fmt(L.in_orbit.payloads_in_orbit.at(-1)),
     IO_X: ratio(L.in_orbit.payloads_in_orbit.at(-1), L.in_orbit.payloads_in_orbit[L.in_orbit.years.indexOf(2019)]),
     TOT_2019: fmt(L.totals[i(2019)]), TOT_LY: fmt(L.totals[i(LY)]),
-    N_COUNTRIES: String(L.first.length), RECENT_COUNTRIES: recent.join(', '),
+    N_COUNTRIES: String(L.first.length), ORIGINS_REVIEWED: L.origins_reviewed ? niceDate(L.origins_reviewed) : 'December 2026', RECENT_COUNTRIES: recent.join(', '),
     BUILT_AT: `${niceDate(M.built_at.slice(0, 10))}, ${M.built_at.slice(11, 16)} UTC`,
     _built: built,
   };

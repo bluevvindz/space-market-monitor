@@ -41,3 +41,29 @@ def test_unmapped_launches_are_counted_and_air_launch_uses_ascent_site(env):
     assert sum(n for *_, n in L["sites"]["2021"]) + L["unmapped"][i] == L["totals"][i]
     assert [-125.0, 33.0, 1] in L["sites"]["2021"]          # Pegasus plotted at its drop point
     assert L["by_country"]["2021"][0] == ["China", 2]
+
+
+def test_unreviewed_launch_state_never_changes_the_country_count(env, monkeypatch):
+    rows = pd.read_parquet(raw_dir("gcat_launchlog") / "data.parquet")
+    extra = rows.iloc[:1].assign(Launch_Tag="2026-300", Launch_Date="2026 Nov 1", LV_Type="Newrocket", LVState="XX")
+    write_parquet(pd.concat([rows, extra]), raw_dir("gcat_launchlog") / "data.parquet")
+    L = compute.launches()
+    assert "XX" not in [f["code"] for f in L["first"]]
+    assert L["origins_unreviewed"] == [{"code": "XX", "date": "2026-11-01", "rocket": "Newrocket"}]
+    n = len(L["first"])
+    real = compute.read_csv_config
+
+    def reviewed(name):
+        return real(name) + [{"code": "XX", "country": "Newland", "counts": "yes", "note": "", "reviewed": "2026-12-20"}]
+    monkeypatch.setattr(compute, "read_csv_config", reviewed)
+    L2 = compute.launches()
+    assert len(L2["first"]) == n + 1 and L2["origins_reviewed"] == "2026-12-20" and not L2["origins_unreviewed"]
+
+
+def test_successor_and_joint_codes_do_not_count(env):
+    rows = pd.read_parquet(raw_dir("gcat_launchlog") / "data.parquet")
+    extra = pd.concat([rows.iloc[:1].assign(Launch_Tag=f"2026-30{k}", Launch_Date="2026 Nov 1", LVState=c)
+                       for k, c in enumerate(["RU", "I-ESA", "CYM"])])
+    write_parquet(pd.concat([rows, extra]), raw_dir("gcat_launchlog") / "data.parquet")
+    L = compute.launches()
+    assert not {"RU", "I-ESA", "CYM"} & {f["code"] for f in L["first"]} and not L["origins_unreviewed"]

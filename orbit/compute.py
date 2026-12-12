@@ -6,7 +6,7 @@ import math
 
 import pandas as pd
 
-from orbit.core import table_root, utcnow
+from orbit.core import read_csv_config, table_root, utcnow
 
 FIRST_YEAR = 1957
 GROUPS = ["SpaceX", "Other US", "USSR / Russia", "China", "Europe", "Japan", "India", "Rocket Lab", "Others"]
@@ -24,8 +24,6 @@ NICE = {"SPX": "SpaceX", "CALT": "CASC (China)", "SAST": "CASC (China)", "CASC":
         "MDSSC": "McDonnell Douglas", "BOEING": "Boeing", "LMA": "Lockheed Martin", "GDCLS": "General Dynamics",
         "MMCLS": "Martin Marietta", "MMA": "Martin Marietta", "OSC": "Orbital Sciences", "KHRU": "Khrunichev",
         "ILS": "ILS", "ADCOM": "US Air Force", "SAC": "US Air Force", "SEALAUNCH": "Sea Launch", "CECLES": "Europe (ELDO)"}
-COUNTRY = {"SU": "Soviet Union", "US": "United States", "F": "France", "J": "Japan", "CN": "China", "UK": "United Kingdom",
-           "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "NZ": "New Zealand", "D": "Germany"}
 # Rocket's country for year-by-year comparisons (GCAT LVState). Joint European rockets grouped as Europe.
 STATE_NAME = {"US": "United States", "SU": "Russia / USSR", "RU": "Russia / USSR", "CN": "China", "J": "Japan", "IN": "India",
               "F": "Europe", "I-ESA": "Europe", "I-ELDO": "Europe", "F-ESA": "Europe", "I": "Europe", "D": "Europe", "UK": "Europe",
@@ -119,10 +117,17 @@ def launches() -> dict:
     pl["yr"] = pl.dt.dt.year
     payloads = pl.groupby("yr").size().reindex(years, fill_value=0)
     starlink = pl[pl.Name.fillna("").str.startswith("Starlink")].groupby("yr").size().reindex(years, fill_value=0)
+    # Who reached orbit on their own rocket: only launch-vehicle states a person has reviewed in
+    # config/launch_origins.csv count (audit 22). GCAT's LVState is the launch agency's state, so a new code
+    # never raises the count by itself: it is listed as unreviewed (run report warning) until reviewed.
+    origins = {r["code"]: r for r in read_csv_config("launch_origins.csv")}
     own = la[la.ok & ~((la.LVState == "KR") & la.LV_Type.fillna("").str.startswith("Naro"))]   # Naro-1: Russian first stage
-    first = own.sort_values("dt").drop_duplicates("LVState")
-    first = [{"code": r.LVState, "country": COUNTRY[r.LVState], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
-             for r in first.itertuples() if r.LVState in COUNTRY]
+    firsts = own.sort_values("dt").drop_duplicates("LVState")
+    first = [{"code": r.LVState, "country": origins[r.LVState]["country"], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
+             for r in firsts.itertuples() if origins.get(r.LVState, {}).get("counts") == "yes"]
+    unreviewed = [{"code": r.LVState, "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
+                  for r in firsts.itertuples() if r.LVState and r.LVState not in origins]
+    reviewed_on = max((r["reviewed"] for r in origins.values()), default=None)
     tot = pv.sum(axis=1)
     cut = last - pd.Timedelta(days=30)
     rec = la[la.dt > cut].sort_values("dt").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site").dropna(subset=["lon", "lat"])
@@ -135,7 +140,7 @@ def launches() -> dict:
             "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse, "reuse_scope": "Falcon 9",
             "unmapped": [int(unmapped[y]) for y in years], "by_country": by_country,
             "payloads": [int(payloads[y]) for y in years], "starlink": [int(starlink[y]) for y in years],
-            "first": first, "total_attempts": int(tot.sum()), "recent": recent}
+            "first": first, "origins_reviewed": reviewed_on, "origins_unreviewed": unreviewed, "total_attempts": int(tot.sum()), "recent": recent}
 
 
 def gcat_objects() -> pd.DataFrame:
