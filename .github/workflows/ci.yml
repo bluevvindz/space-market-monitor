@@ -26,4 +26,4 @@ jobs:
       - name: Site builds and claim guards pass on fixture data
         env:
           ORBIT_DATA_DIR: ${{ github.workspace }}/ci-data
-        run: cd site && npm ci && node scripts/check-claims.mjs && node scripts/build.mjs
+        run: cd site && npm ci && node --test scripts/*.test.mjs && node scripts/check-claims.mjs && node scripts/build.mjs

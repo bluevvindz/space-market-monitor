@@ -6,7 +6,7 @@ import math
 
 import pandas as pd
 
-from orbit.core import table_root, utcnow
+from orbit.core import read_csv_config, table_root, utcnow
 
 FIRST_YEAR = 1957
 GROUPS = ["SpaceX", "Other US", "USSR / Russia", "China", "Europe", "Japan", "India", "Rocket Lab", "Others"]
@@ -24,8 +24,10 @@ NICE = {"SPX": "SpaceX", "CALT": "CASC (China)", "SAST": "CASC (China)", "CASC":
         "MDSSC": "McDonnell Douglas", "BOEING": "Boeing", "LMA": "Lockheed Martin", "GDCLS": "General Dynamics",
         "MMCLS": "Martin Marietta", "MMA": "Martin Marietta", "OSC": "Orbital Sciences", "KHRU": "Khrunichev",
         "ILS": "ILS", "ADCOM": "US Air Force", "SAC": "US Air Force", "SEALAUNCH": "Sea Launch", "CECLES": "Europe (ELDO)"}
-COUNTRY = {"SU": "Soviet Union", "US": "United States", "F": "France", "J": "Japan", "CN": "China", "UK": "United Kingdom",
-           "IN": "India", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "NZ": "New Zealand", "D": "Germany"}
+# Rocket's country for year-by-year comparisons (GCAT LVState). Joint European rockets grouped as Europe.
+STATE_NAME = {"US": "United States", "SU": "Russia / USSR", "RU": "Russia / USSR", "CN": "China", "J": "Japan", "IN": "India",
+              "F": "Europe", "I-ESA": "Europe", "I-ELDO": "Europe", "F-ESA": "Europe", "I": "Europe", "D": "Europe", "UK": "Europe",
+              "NZ": "New Zealand", "IL": "Israel", "IR": "Iran", "KP": "North Korea", "KR": "South Korea", "CYM": "Sea Launch (multinational)"}
 ACTIVE_CODES = {"+", "P", "B", "S", "X"}   # CelesTrak: operational, partly, backup, spare, extended mission
 
 
@@ -92,10 +94,21 @@ def launches() -> dict:
     S = _read("gcat_sites").drop_duplicates("Site")
     S["lon"] = pd.to_numeric(S.Longitude, errors="coerce")
     S["lat"] = pd.to_numeric(S.Latitude, errors="coerce")
-    ls = la.groupby(["yr", "Launch_Site"]).size().reset_index(name="n").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site")
+    # Map position: where the rocket actually started its climb to orbit. Air launches (Pegasus, LauncherOne)
+    # take off from an airfield; GCAT's Ascent_Site is the drop point, used when it has coordinates.
+    xy = S.set_index("Site")[["lon", "lat"]].dropna()
+    asc = la.Ascent_Site.fillna("-").where(la.Ascent_Site.fillna("-").isin(xy.index), None)
+    la["map_site"] = asc.fillna(la.Launch_Site)
+    ls = la.groupby(["yr", "map_site"]).size().reset_index(name="n").join(xy, on="map_site")
+    unmapped = ls[ls.lon.isna()].groupby("yr").n.sum().reindex(years, fill_value=0)   # e.g. 2021-U01: site uncertain
     ls = ls.dropna(subset=["lon", "lat"])
     sites = {str(int(y)): [[round(r.lon, 1), round(r.lat, 1), int(r.n)] for r in g.itertuples()] for y, g in ls.groupby("yr")}
-    f9 = la[la.LV_Type.fillna("").str.startswith("Falcon")].copy()
+    # Launches by the rocket's country (jurisdiction), for year-specific comparisons of like with like.
+    la["country"] = [STATE_NAME.get(c, "Other") for c in la.LVState.fillna("")]
+    by_country = {str(y): [[k, int(v)] for k, v in g.country.value_counts().head(4).items()] for y, g in la.groupby("yr")}
+    # Booster reuse is measured on Falcon 9 only. GCAT's Flight_ID records the core stage, which on Falcon Heavy
+    # is just the center core; its two side boosters (often reflown) are not in the data (audit 20).
+    f9 = la[la.LV_Type.fillna("").str.match(r"^Falcon 9")].copy()
     f9["b"] = pd.to_numeric(f9.Flight_ID.fillna("").str.extract(r"B\d{4}\.(\d+)")[0], errors="coerce")
     reuse = {str(int(y)): {"flights": int(len(g)), "reflown": int((g.b > 1).sum()),
                            "max_booster_flight": int(g.b.max()) if g.b.notna().any() else 0}
@@ -104,10 +117,17 @@ def launches() -> dict:
     pl["yr"] = pl.dt.dt.year
     payloads = pl.groupby("yr").size().reindex(years, fill_value=0)
     starlink = pl[pl.Name.fillna("").str.startswith("Starlink")].groupby("yr").size().reindex(years, fill_value=0)
+    # Who reached orbit on their own rocket: only launch-vehicle states a person has reviewed in
+    # config/launch_origins.csv count (audit 22). GCAT's LVState is the launch agency's state, so a new code
+    # never raises the count by itself: it is listed as unreviewed (run report warning) until reviewed.
+    origins = {r["code"]: r for r in read_csv_config("launch_origins.csv")}
     own = la[la.ok & ~((la.LVState == "KR") & la.LV_Type.fillna("").str.startswith("Naro"))]   # Naro-1: Russian first stage
-    first = own.sort_values("dt").drop_duplicates("LVState")
-    first = [{"code": r.LVState, "country": COUNTRY[r.LVState], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
-             for r in first.itertuples() if r.LVState in COUNTRY]
+    firsts = own.sort_values("dt").drop_duplicates("LVState")
+    first = [{"code": r.LVState, "country": origins[r.LVState]["country"], "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
+             for r in firsts.itertuples() if origins.get(r.LVState, {}).get("counts") == "yes"]
+    unreviewed = [{"code": r.LVState, "date": r.dt.strftime("%Y-%m-%d"), "rocket": r.LV_Type}
+                  for r in firsts.itertuples() if isinstance(r.LVState, str) and r.LVState and r.LVState not in origins]
+    reviewed_on = max((r["reviewed"] for r in origins.values()), default=None)
     tot = pv.sum(axis=1)
     cut = last - pd.Timedelta(days=30)
     rec = la[la.dt > cut].sort_values("dt").join(S.set_index("Site")[["lon", "lat"]], on="Launch_Site").dropna(subset=["lon", "lat"])
@@ -117,9 +137,10 @@ def launches() -> dict:
     return {"through": last.strftime("%Y-%m-%d"), "groups": GROUPS, "years": years,
             "series": {g: [int(pv.loc[y].get(g, 0)) for y in years] for g in GROUPS},
             "totals": [int(tot[y]) for y in years], "successes": [int(ok_by_year[y]) for y in years],
-            "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse,
+            "fails": [int(fails[y]) for y in years], "top": top, "sites": sites, "reuse": reuse, "reuse_scope": "Falcon 9",
+            "unmapped": [int(unmapped[y]) for y in years], "by_country": by_country,
             "payloads": [int(payloads[y]) for y in years], "starlink": [int(starlink[y]) for y in years],
-            "first": first, "total_attempts": int(tot.sum()), "recent": recent}
+            "first": first, "origins_reviewed": reviewed_on, "origins_unreviewed": unreviewed, "total_attempts": int(tot.sum()), "recent": recent}
 
 
 def gcat_objects() -> pd.DataFrame:
@@ -190,10 +211,37 @@ def kind_of(name: str, mean_motion: float) -> int:
     return 2
 
 
+def active_population(sat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """The headline population: payloads CelesTrak lists as active (status +, P, B, S or X), not decayed, in
+    Earth orbit. Payloads docked to another object count only when that parent orbits Earth (ISS modules
+    and visiting craft). Probes around the Moon, Mars or the Sun, and rocket bodies that carry an active
+    status (e.g. Fregat, Minotaur IV stages) are left out (audit 08, Dec 2026)."""
+    live = sat[sat.OPS_STATUS_CODE.isin(ACTIVE_CODES) & (sat.DECAY_DATE.fillna("") == "")]
+    pay = live.OBJECT_TYPE.fillna("") == "PAY"
+    center, otype = live.ORBIT_CENTER.fillna(""), live.ORBIT_TYPE.fillna("")
+    free = pay & (center == "EA") & (otype == "ORB")
+    def norm(x) -> str:
+        x = str(x).strip()
+        return str(int(x)) if x.isdigit() else x
+    ids = sat.NORAD_CAT_ID.map(norm)
+    known = set(ids)
+    earth_parent = {k for k, c, d in zip(ids, sat.ORBIT_CENTER.fillna(""), sat.DECAY_DATE.fillna("")) if c == "EA" and d == ""}
+    parent = center.map(norm)
+    is_doc = pay & (otype == "DOC")
+    docked = is_doc & parent.isin(earth_parent)
+    unresolved = is_doc & ~parent.isin(known)
+    keep = free | docked
+    pop = {"listed_active": int(len(live)), "independent": int(free.sum()), "docked": int(docked.sum()), "docked_unresolved": int(unresolved.sum()),
+           "excluded_not_payload": int((~pay).sum()),
+           "excluded_not_earth_orbit": int((pay & ~keep).sum()),
+           "excluded_sample": live[~keep].OBJECT_NAME.head(12).tolist()}
+    return live[keep], pop
+
+
 def satellites() -> dict:
     sat = _read("celestrak_satcat")
     gp = _read("celestrak_gp")
-    active = sat[sat.OPS_STATUS_CODE.isin(ACTIVE_CODES) & (sat.DECAY_DATE.fillna("") == "")]
+    active, pop = active_population(sat)
     n_active = int(len(active))
     n_starlink = int(active.OBJECT_NAME.str.startswith("STARLINK").sum())
     n_oneweb = int(active.OBJECT_NAME.str.startswith("ONEWEB").sum())
@@ -214,7 +262,12 @@ def satellites() -> dict:
     ids = sat.OBJECT_ID.str.extract(r"^(\d{4})-(\d{3})")
     ids = ids.dropna().astype(int)
     cospar = ids.groupby(0)[1].max().to_dict()
-    return {"active": n_active, "starlink": n_starlink, "oneweb": n_oneweb, "starlink_share": round(n_starlink / n_active, 4),
+    on_globe = {int(e[1]) for e in recs}
+    pop["globe_records"] = len(recs)
+    pop["globe_in_population"] = len(on_globe & set(active.NORAD_CAT_ID.astype(int)))
+    pop["globe_not_in_population"] = sorted(on_globe - set(active.NORAD_CAT_ID.astype(int)))[:20]
+    return {"active": n_active, "population": pop, "definition": "CelesTrak-listed active payloads in Earth orbit",
+            "starlink": n_starlink, "oneweb": n_oneweb, "starlink_share": round(n_starlink / n_active, 4),
             "owners": [[k, int(v)] for k, v in owners.items()], "gp_count": int(len(gp)),
             "epoch_age_days_median": round(float(age_days.median()), 2), "newest_epoch": str(ep.max()),
             "elements": recs, "cospar_launches_by_year": {str(k): int(v) for k, v in cospar.items()}}

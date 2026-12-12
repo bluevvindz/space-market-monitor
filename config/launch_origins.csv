@@ -1,0 +1,20 @@
+code,country,counts,note,reviewed
+SU,Soviet Union,yes,first orbital launch 1957,2026-12-12
+RU,Russia,successor,successor state of SU: not a new member,2026-12-12
+US,United States,yes,,2026-12-12
+F,France,yes,Diamant 1965,2026-12-12
+J,Japan,yes,,2026-12-12
+CN,China,yes,,2026-12-12
+UK,United Kingdom,yes,Black Arrow 1971,2026-12-12
+IN,India,yes,,2026-12-12
+IL,Israel,yes,,2026-12-12
+IR,Iran,yes,,2026-12-12
+KP,North Korea,yes,,2026-12-12
+KR,South Korea,yes,counts from all-Korean Nuri 2022; Naro-1 (Russian first stage) excluded in code,2026-12-12
+NZ,New Zealand,yes,"Rocket Lab Electron, built and launched in New Zealand by a US-headquartered company",2026-12-12
+D,Germany,yes,"Isar Aerospace Spectrum, 2026, launched from Norway",2026-12-12
+I,Italy,no,San Marco launches used US Scout rockets,2026-12-12
+I-ESA,Europe (ESA),no,joint European rocket (Ariane/Vega): not one country,2026-12-12
+I-ELDO,Europe (ELDO),no,joint European rocket: not one country,2026-12-12
+F-ESA,Europe (ESA),no,joint European rocket: not one country,2026-12-12
+CYM,Sea Launch (Cayman Islands),no,multinational company flying Ukrainian/Russian Zenit rockets from the ocean,2026-12-12

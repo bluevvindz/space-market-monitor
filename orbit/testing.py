@@ -104,6 +104,13 @@ def satcat() -> str:
     rows = ["OBJECT_NAME,OBJECT_ID,NORAD_CAT_ID,OBJECT_TYPE,OPS_STATUS_CODE,OWNER,LAUNCH_DATE,LAUNCH_SITE,DECAY_DATE,PERIOD,INCLINATION,APOGEE,PERIGEE,RCS,DATA_STATUS_CODE,ORBIT_CENTER,ORBIT_TYPE"]
     for name, nid, _mm, inc in elements():
         rows.append(f"{name},2024-001A,{nid},PAY,+,US,2024-01-01,AFETR,,95,{inc},550,540,,,EA,ORB")
+    # Active-status entries the headline must leave out or treat specially (audit 08)
+    rows += ["VOYAGER 1,1977-084A,10321,PAY,+,US,1977-09-05,AFETR,,,,,,,,SS,ORB",          # heliocentric
+             "LRO,2009-031A,35315,PAY,+,US,2009-06-18,AFETR,,,,,,,,MO,ORB",                 # lunar orbit
+             "FREGAT R/B,2019-038C,44425,R/B,+,CIS,2019-07-05,PKMTR,,,,,,,,EA,ORB",         # rocket body
+             "PROGRESS MS-30,2025-001A,90001,PAY,+,CIS,2025-01-01,TYMSC,,,,,,,,25544,DOC",  # docked to the ISS
+             "OLD DOCKED,2001-001A,90002,PAY,+,US,2001-01-01,AFETR,,,,,,,,90003,DOC",       # parent decayed
+             "OLD STATION,2001-001B,90003,PAY,D,US,2001-01-01,AFETR,2005-01-01,,,,,,,EA,IMP"]
     nid = 1
     for y, s in successes_by_year().items():
         for k in range(1, s + 1):

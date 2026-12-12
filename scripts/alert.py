@@ -48,6 +48,8 @@ def describe(report: dict) -> tuple[str, str, str]:
     for name, r in report.get("ingest", {}).items():
         if r.get("status") == "failed":
             problems.append(f"- Source **{name}** failed{' (critical)' if r.get('critical') else ''}: {r.get('error')}")
+    for w in report.get("warnings", []) or []:
+        problems.append(f"- {w}")
     for s in report.get("stale", []):
         problems.append(f"- Source **{s['source']}** is stale: last success "
                         f"{s['hours_since_success']}h ago (limit {s['stale_after_hours']}h). Last error: {s.get('last_error')}")

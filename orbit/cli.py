@@ -138,11 +138,15 @@ def cmd_run(args) -> int:
             report["export"] = exp.export(result)
             report["published"] = True
     report["stale"] = stale_sources()
+    unrev = result["launches"].get("origins_unreviewed") if report.get("published") else None
+    if unrev:   # warning, not a blocker: the page keeps the last reviewed list
+        report["warnings"] = [f"launch origins: {u['code']} first reached orbit {u['date']} ({u['rocket']}) and is not "
+                              "in config/launch_origins.csv; review it before the country count can change" for u in unrev]
     failed = [(n, r) for n, r in report["ingest"].items() if r.get("status") == "failed"]
     critical = [n for n, r in failed if r.get("critical")]
     if report["gate"] == "blocked" or critical:
         report["status"] = "failed"
-    elif failed or report["stale"]:
+    elif failed or report["stale"] or report.get("warnings"):
         report["status"] = "degraded"
     else:
         report["status"] = "ok"
