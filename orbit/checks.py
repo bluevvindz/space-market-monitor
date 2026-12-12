@@ -55,6 +55,10 @@ def check_in_orbit(O: dict, S: dict) -> list[str]:
     """GCAT's payloads in orbit now must sit near CelesTrak's working count (working is a subset, but
     dead payloads still in orbit add a few thousand), and past years must not swing."""
     out, now = [], O["payloads_in_orbit"][-1]
+    cov = O.get("coverage") or {}
+    if cov.get("recent_payloads") and cov["missing"] > max(5, 0.02 * cov["recent_payloads"]):
+        out.append(f"in orbit: {cov['missing']} of {cov['recent_payloads']} payloads launched in the last year are in "
+                   f"GCAT's launch log but in neither catalog file we read (e.g. {', '.join(cov['missing_sample'][:5])})")
     if not 0.8 * S["active"] <= now <= 1.6 * S["active"]:
         out.append(f"in orbit: GCAT has {now:,} payloads in orbit vs {S['active']:,} working in CelesTrak (outside 0.8-1.6x)")
     prev = _last("launches.json")

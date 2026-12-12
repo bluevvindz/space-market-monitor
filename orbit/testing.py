@@ -62,7 +62,8 @@ def launchlog() -> str:
         code = "OS" if ok else "OF"
         for k in range(4):
             kind, name = ("P", "Starlink" if lv.startswith("Falcon") and y >= 2019 else "Sat") if k < 3 else ("R2", "Stage 2")
-            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name, f"S{i}", "X", st, lv, fid, "-",
+            rows.append("\t".join([tag, date, f"{tag}{k}", kind, name, name,
+                                   f"S{100000 + i * 3 + k}" if y == 2026 and k < 3 and i < 200 else "-", "X", st, lv, fid, "-",
                                    "SITE" + str(i % 12), "P", "-", "-", ag, st, code, "x"]))
     return "\n".join(rows) + "\n"
 
@@ -151,8 +152,19 @@ def gcat_satcat() -> str:
     return "\n".join(rows) + "\n"
 
 
+def gcat_satcat_ext() -> str:
+    """GCAT's extended-ID file: objects numbered from S100000 (the standard file stops at S69999)."""
+    rows = ["#JCAT\tSatcat\tLaunch_Tag\tPiece\tType\tName\tPLName\tLDate\tParent\tSDate\tPrimary\tDDate\tStatus",
+            "# Updated 2026 Dec  8"]
+    for k in range(600):
+        rows.append(f"S{100000 + k}\t{90000 + k}\t2026-050\t2026-050A\tP\tStarlink-{k}\tStarlink\t2026 Jun  1\t-\t-\tEarth\t-\tO")
+    return "\n".join(rows) + "\n"
+
+
 class FixtureHttp:
     def get(self, url: str, **kw) -> Resp:
+        if "cat/satcat100k.tsv" in url:
+            return Resp(gcat_satcat_ext())
         if "cat/satcat.tsv" in url:
             return Resp(gcat_satcat())
         if "launchlog.tsv" in url:
