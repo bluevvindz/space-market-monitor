@@ -4,6 +4,11 @@ name: site
 # Dispatched by every pipeline run on main; also runs when site code changes on main.
 on:
   workflow_dispatch:
+    inputs:
+      data_sha:
+        description: "Data branch commit to build (set by the pipeline to the snapshot it validated); empty = data branch head"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths: [site/**, .github/workflows/site.yml]
@@ -23,10 +28,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Check out the data branch
+      - name: Check out the validated data snapshot
+        env:
+          DATA_SHA: ${{ inputs.data_sha }}
         run: |
-          git fetch --depth 1 origin data
+          git fetch --depth 1 origin "${DATA_SHA:-data}"
           git worktree add data FETCH_HEAD
+          # Only a snapshot whose own run passed the gate and published may be built (audit 03).
+          python3 scripts/check_snapshot.py data/public/v1/status.json
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: site/package-lock.json}
       - name: Build and check claims
