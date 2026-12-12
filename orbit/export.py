@@ -38,7 +38,8 @@ def export(result: dict) -> dict:
     _write("upcoming.json", result.get("upcoming") or [])
     _copy_textures()
     _write("meta.json", {"built_at": utcnow().isoformat(), "launches_through": result["launches"]["through"],
-                         "orbits_newest_epoch": S["newest_epoch"], "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
+                         "orbits_newest_epoch": S["newest_epoch"], "sources": result.get("sources") or {},
+                         "orbits_fetched_at": (result.get("sources") or {}).get("celestrak", {}).get("fetched_at"), "iss_check": result.get("iss"), "mcdowell": result.get("mcdowell"),
                          "attribution": ATTRIBUTION})
     return {"launch_years": len(result["launches"]["years"]), "elements": len(elements)}
 

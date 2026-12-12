@@ -215,7 +215,9 @@ function nextLaunch(up){const list=(up||[]).filter(x=>Date.now()-Date.parse(x.fe
  tick();setInterval(tick,1000);return u}
 
 /* ---------- freshness ---------- */
-function freshness(meta){const age=(Date.now()-Date.parse(meta.built_at))/3600000,el=$('#fresh');
+// Age of the orbit data itself (when CelesTrak last delivered it), not of the page build: a rebuild on old
+// data must not look fresh. Re-checked every 10 minutes so an open tab notices the data ageing.
+function freshness(meta){const age=(Date.now()-Date.parse(meta.orbits_fetched_at||meta.built_at))/3600000,el=$('#fresh');
  const ago=age<1.5?'within the last hour':age<36?`${Math.round(age)} hours ago`:`${Math.round(age/24)} days ago`;
  if(age>24*7){el.innerHTML=`<span class="tag vis">Data delayed</span> Orbits last updated ${ago}, so positions on the globe are approximate.`;document.querySelector('#hero h1').firstChild.textContent='working satellites were circling Earth at the last update. '}
  else if(age>24){el.innerHTML=`<span class="tag vis">Data delayed</span> Orbits updated ${ago}. Positions calculated live in your browser.`}
@@ -223,7 +225,7 @@ function freshness(meta){const age=(Date.now()-Date.parse(meta.built_at))/360000
 
 /* ---------- load ---------- */
 Promise.all(['earth.json','launches.json','elements.json','meta.json','upcoming.json'].map(f=>fetch('data/'+f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}))).then(([e,l,s,meta,up])=>{
- EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);drawMix();freshness(meta);
+ EARTH=e;LAUNCH=l;ACTIVE=+$('#activeN').textContent.replace(/,/g,'');UP=nextLaunch(up);LAST=l.years[l.years.length-1];LY=l.through.slice(5)==='12-31'?LAST:LAST-1;SATS=s.map(prep).sort((a,b)=>a.yr-b.yr);drawMix();freshness(meta);setInterval(()=>freshness(meta),600000);
  $('#scrub').max=LAST;
  size();ssize();revealN=0;requestAnimationFrame(t=>{lastReal=t;tick(t)});requestAnimationFrame(streakLoop);
  setYear(1957,false);plates();io2.observe($('.mapBox'));

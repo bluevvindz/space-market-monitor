@@ -46,7 +46,7 @@ export function values(d) {
   return {
     SITE_NAME,
     SRC_NOTE: sourceNote(S, M).text, ACTIVE: fmt(S.active), STARLINK_N: fmt(S.starlink), STARLINK_PHRASE: starlinkPhrase(S.starlink_share, S.starlink),
-    ORBITS_UPDATED: `${niceDate(M.built_at.slice(0, 10))}`,
+    ORBITS_UPDATED: niceDate((M.orbits_fetched_at || M.built_at).slice(0, 10)),
     TOTAL_ATTEMPTS: fmt(L.total_attempts), THROUGH_YEAR: L.through.slice(0, 4), THROUGH_DATE: niceDate(L.through),
     LY: String(LY), REUSE_PCT: String(Math.round(100 * r.reflown / Math.max(1, r.flights))), REUSE_REFLOWN: fmt(r.reflown),
     REUSE_FLIGHTS: fmt(r.flights), MAX_BOOSTER: String(maxB),
