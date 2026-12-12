@@ -14,7 +14,8 @@ from orbit.core import SourceError, SourceResult, raw_dir, write_parquet
 
 SATCAT = "https://celestrak.org/pub/satcat.csv"
 GP = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv"
-SATCAT_COLS = {"OBJECT_NAME", "OBJECT_ID", "NORAD_CAT_ID", "OBJECT_TYPE", "OPS_STATUS_CODE", "OWNER", "LAUNCH_DATE", "DECAY_DATE"}
+SATCAT_COLS = {"OBJECT_NAME", "OBJECT_ID", "NORAD_CAT_ID", "OBJECT_TYPE", "OPS_STATUS_CODE", "OWNER", "LAUNCH_DATE", "DECAY_DATE",
+               "ORBIT_CENTER", "ORBIT_TYPE"}
 GP_COLS = {"OBJECT_NAME", "NORAD_CAT_ID", "EPOCH", "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE",
            "ARG_OF_PERICENTER", "MEAN_ANOMALY", "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT", "ELEMENT_SET_NO",
            "REV_AT_EPOCH", "EPHEMERIS_TYPE", "CLASSIFICATION_TYPE", "OBJECT_ID"}

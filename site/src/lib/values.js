@@ -19,16 +19,26 @@ export function starlinkPhrase(share, n) {
   return v ? v[2] : `${fmt(n)} of them are Starlink.`;
 }
 
-// Footnote on the headline count: where it comes from, and how close McDowell's independent count is.
-// Only claims agreement when it is true (gap within 3%, his count no older than 60 days).
+// Footnote on the headline count: what it counts, and how McDowell's independent count compares, both dated.
+// The comparison stays visible whatever the gap (audit 29): "within N%" only when that is true (3% or less);
+// otherwise the signed gap. His count older than 60 days is shown with its date as too old to compare.
 export function sourceNote(S, M, now = new Date()) {
-  const base = '* Working satellites in the CelesTrak active list, updated every few hours.';
+  const pop = S.population;
+  const base = pop
+    ? `* Payloads CelesTrak lists as active and in Earth orbit${pop.docked ? ` (${fmt(pop.docked)} of them docked to the space station or another spacecraft)` : ''}, updated every few hours. Probes beyond Earth orbit and spent rocket stages are not counted.${pop.globe_records ? ` The globe draws the ${fmt(pop.globe_records)} with published orbit data, so its count differs slightly.` : ''}`
+    : '* Working satellites in the CelesTrak active list, updated every few hours.';
   const m = M && M.mcdowell;
-  if (!m) return { text: base, pct: null };
-  const age = (now - new Date(m.as_of + 'T00:00:00Z')) / 86400000, gap = Math.abs(S.active - m.active) / S.active;
-  if (age > 60 || gap > 0.03) return { text: base, pct: null };
-  const pct = Math.max(1, Math.ceil(gap * 100));
-  return { text: `${base} An independently compiled count by astronomer Jonathan McDowell (${niceDate(m.as_of)}) is ${fmt(m.active)}, within ${pct}% of the CelesTrak figure.`, pct };
+  if (!m) return { text: base, pct: null, gap: null };
+  const ours = M.orbits_fetched_at ? ` (${niceDate(M.orbits_fetched_at.slice(0, 10))})` : '';
+  const age = (now - new Date(m.as_of + 'T00:00:00Z')) / 86400000, signed = (m.active - S.active) / S.active, gap = Math.abs(signed);
+  const his = `An independently compiled count by astronomer Jonathan McDowell (${niceDate(m.as_of)}) is ${fmt(m.active)}`;
+  if (age > 60) return { text: `${base} ${his}, too old to compare with today's figure.`, pct: null, gap: null };
+  if (gap <= 0.03) {
+    const pct = Math.max(1, Math.ceil(gap * 100));
+    return { text: `${base} ${his}, within ${pct}% of the CelesTrak figure${ours}.`, pct, gap };
+  }
+  const pct = Math.round(gap * 100);
+  return { text: `${base} ${his}, ${pct}% ${signed < 0 ? 'lower' : 'higher'} than the CelesTrak figure${ours}. The two lists use different rules for what counts as active.`, pct, gap };
 }
 
 export function lastFullYear(L) {

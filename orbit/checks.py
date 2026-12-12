@@ -97,6 +97,12 @@ def check_sats(S: dict) -> list[str]:
         out.append(f"satellites: active count moved from {prev['active']:,} to {n:,} in one run")
     if not STARLINK_SHARE[0] <= S["starlink_share"] <= STARLINK_SHARE[1]:
         out.append(f"satellites: Starlink share {S['starlink_share']:.1%} is implausible")
+    pop = S.get("population") or {}
+    if pop and pop["independent"] + pop["docked"] != n:
+        out.append(f"satellites: population parts {pop['independent']} + {pop['docked']} do not add to {n}")
+    if pop and pop.get("excluded_not_earth_orbit", 0) > 0.05 * n:
+        out.append(f"satellites: {pop['excluded_not_earth_orbit']:,} active payloads excluded as not in Earth orbit "
+                   "(over 5%): CelesTrak's orbit fields may have changed")
     if abs(S["gp_count"] / n - 1) > 0.15:
         out.append(f"satellites: {S['gp_count']:,} element sets vs {n:,} active in the catalog (over 15% apart)")
     if S["epoch_age_days_median"] > EPOCH_MAX_DAYS:

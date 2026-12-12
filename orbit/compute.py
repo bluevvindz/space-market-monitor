@@ -190,10 +190,31 @@ def kind_of(name: str, mean_motion: float) -> int:
     return 2
 
 
+def active_population(sat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """The headline population: payloads CelesTrak lists as active (status +, P, B, S or X), not decayed, in
+    Earth orbit. Payloads docked to another object count only when that parent orbits Earth (ISS modules
+    and visiting craft). Probes around the Moon, Mars or the Sun, and rocket bodies that carry an active
+    status (e.g. Fregat, Minotaur IV stages) are left out (audit 08, Dec 2026)."""
+    live = sat[sat.OPS_STATUS_CODE.isin(ACTIVE_CODES) & (sat.DECAY_DATE.fillna("") == "")]
+    pay = live.OBJECT_TYPE.fillna("") == "PAY"
+    center, otype = live.ORBIT_CENTER.fillna(""), live.ORBIT_TYPE.fillna("")
+    free = pay & (center == "EA") & (otype == "ORB")
+    parents = sat.assign(k=sat.NORAD_CAT_ID.astype(str)).set_index("k")
+    earth_parent = {k for k, c, d in zip(parents.index, parents.ORBIT_CENTER.fillna(""), parents.DECAY_DATE.fillna(""))
+                    if c == "EA" and d == ""}
+    docked = pay & (otype == "DOC") & center.isin(earth_parent)
+    keep = free | docked
+    pop = {"listed_active": int(len(live)), "independent": int(free.sum()), "docked": int(docked.sum()),
+           "excluded_not_payload": int((~pay).sum()),
+           "excluded_not_earth_orbit": int((pay & ~keep).sum()),
+           "excluded_sample": live[~keep].OBJECT_NAME.head(12).tolist()}
+    return live[keep], pop
+
+
 def satellites() -> dict:
     sat = _read("celestrak_satcat")
     gp = _read("celestrak_gp")
-    active = sat[sat.OPS_STATUS_CODE.isin(ACTIVE_CODES) & (sat.DECAY_DATE.fillna("") == "")]
+    active, pop = active_population(sat)
     n_active = int(len(active))
     n_starlink = int(active.OBJECT_NAME.str.startswith("STARLINK").sum())
     n_oneweb = int(active.OBJECT_NAME.str.startswith("ONEWEB").sum())
@@ -214,7 +235,12 @@ def satellites() -> dict:
     ids = sat.OBJECT_ID.str.extract(r"^(\d{4})-(\d{3})")
     ids = ids.dropna().astype(int)
     cospar = ids.groupby(0)[1].max().to_dict()
-    return {"active": n_active, "starlink": n_starlink, "oneweb": n_oneweb, "starlink_share": round(n_starlink / n_active, 4),
+    on_globe = {int(e[1]) for e in recs}
+    pop["globe_records"] = len(recs)
+    pop["globe_in_population"] = len(on_globe & set(active.NORAD_CAT_ID.astype(int)))
+    pop["globe_not_in_population"] = sorted(on_globe - set(active.NORAD_CAT_ID.astype(int)))[:20]
+    return {"active": n_active, "population": pop, "definition": "CelesTrak-listed active payloads in Earth orbit",
+            "starlink": n_starlink, "oneweb": n_oneweb, "starlink_share": round(n_starlink / n_active, 4),
             "owners": [[k, int(v)] for k, v in owners.items()], "gp_count": int(len(gp)),
             "epoch_age_days_median": round(float(age_days.median()), 2), "newest_epoch": str(ep.max()),
             "elements": recs, "cospar_launches_by_year": {str(k): int(v) for k, v in cospar.items()}}

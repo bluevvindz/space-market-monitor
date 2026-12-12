@@ -13,6 +13,22 @@ export function render(d) {
   return html;
 }
 
+// hub.json: the hero's count for the secondorderdata.com homepage card. Version 2 of the shared contract
+// (additive: every v1 field kept). updated = this build; checked_at = when the snapshot passed its checks;
+// period_end = when CelesTrak delivered the catalog the count comes from (never the build date).
+export function hubFeed(d, v, orbitsAt, ageH) {
+  const stale = ageH !== null && ageH > 24;
+  return {
+    version: 2, name: 'Space', url: 'https://space.secondorderdata.com/', updated: new Date().toISOString(),
+    checked_at: d.meta.built_at || null, expect_every_hours: 3,
+    stat: d.satellites?.active ? {
+      value: v.ACTIVE, label: `CelesTrak-listed active payloads in Earth orbit as of ${v.ORBITS_UPDATED}. ${v.STARLINK_PHRASE}`,
+      as_of: String(orbitsAt).slice(0, 10), period_end: String(orbitsAt).slice(0, 10), period_label: v.ORBITS_UPDATED,
+      ...(stale ? { stale: true, stale_reason: `The satellite catalog was last refreshed ${Math.round(ageH / 24) >= 1 ? Math.round(ageH / 24) + ' days' : Math.round(ageH) + ' hours'} ago.` } : {}),
+    } : null,
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const d = load();
   fs.rmSync('dist', { recursive: true, force: true });
@@ -24,10 +40,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // hub.json: the hero's satellite count for the secondorderdata.com homepage card, built from the same
   // values (so the Starlink wording stays on its approved variants) and gated by the same claim check.
   const v = values(d);
-  fs.writeFileSync('dist/hub.json', JSON.stringify({
-    version: 1, name: 'Space', url: 'https://space.secondorderdata.com/', updated: d.meta.built_at || null,
-    stat: d.satellites?.active ? { value: v.ACTIVE, label: `working satellites circling Earth as of ${v.ORBITS_UPDATED}. ${v.STARLINK_PHRASE}`, as_of: String(d.meta.built_at).slice(0, 10) } : null,
-  }, null, 2));
+  const orbitsAt = d.meta.orbits_fetched_at || d.meta.built_at || null, ageH = orbitsAt ? (Date.now() - Date.parse(orbitsAt)) / 3600000 : null;
+  fs.writeFileSync('dist/hub.json', JSON.stringify(hubFeed(d, v, orbitsAt, ageH), null, 2));
   fs.writeFileSync('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://space.secondorderdata.com/sitemap.xml\n');
   fs.writeFileSync('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://space.secondorderdata.com/</loc></url></urlset>\n');
   console.log('built dist/');
