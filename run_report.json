@@ -1,0 +1,88 @@
+{
+  "run_at": "2026-12-19T11:43:48+00:00",
+  "published": true,
+  "ingest": {
+    "gcat": {
+      "status": "not_due",
+      "hours_since_success": 13.29
+    },
+    "celestrak": {
+      "status": "ok",
+      "rows": 16954,
+      "detail": {
+        "satcat": "unchanged",
+        "last_modified": "Fri, 18 Dec 2026 20:34:41 GMT",
+        "fetched_at": "2026-12-18T20:53:13+00:00",
+        "gp": 16954,
+        "newest_epoch": "2026-12-20"
+      }
+    },
+    "issnow": {
+      "status": "ok",
+      "rows": 1,
+      "detail": {
+        "timestamp": 1797680631,
+        "latitude": -34.042688980073,
+        "longitude": 51.045469284629,
+        "altitude_km": 426.67124979912
+      }
+    },
+    "ll2": {
+      "status": "ok",
+      "rows": 10,
+      "detail": {
+        "next": "Long March 6A | Yaogan 50-05",
+        "net": "2026-12-18T17:12:00Z"
+      }
+    },
+    "mcdowell": {
+      "status": "not_due",
+      "hours_since_success": 13.29
+    },
+    "nasa": {
+      "status": "not_due",
+      "hours_since_success": 196.19
+    }
+  },
+  "load": {
+    "gcat_launchlog": 32488,
+    "gcat_orgs": 4151,
+    "gcat_sites": 712,
+    "gcat_satcat": 69999,
+    "gcat_satcat_ext": 1715,
+    "celestrak_satcat": 71673,
+    "celestrak_gp": 16954,
+    "iss_now": 1,
+    "ll2_upcoming": 10,
+    "mcdowell_active": 1,
+    "nasa_textures": 2
+  },
+  "completeness": [],
+  "headline": {
+    "active": 17616,
+    "starlink": 11142,
+    "launches_through": "2026-12-17",
+    "iss": {
+      "at": "2026-12-19T11:43:51+00:00",
+      "ours": [
+        -33.87,
+        51.04
+      ],
+      "theirs": [
+        -34.04,
+        51.05
+      ],
+      "distance_km": 18.7,
+      "fix_age_hours": 0.0
+    }
+  },
+  "checks": [],
+  "gate": "passed",
+  "export": {
+    "launch_years": 70,
+    "elements": 16954
+  },
+  "stale": [],
+  "status": "ok",
+  "failed_sources": []
+}
