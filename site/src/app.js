@@ -197,7 +197,7 @@ function replay(){const rec=LAUNCH.recent||[];if(!rec.length)return;let i=0;cons
   setTimeout(()=>{arcs.push({lat:a.lat,lon:a.lon,t:performance.now()});
   cap.innerHTML=`<span class="dim">Last 30 days, launch ${i} of ${rec.length}</span><br><b>${esc(dlabel(a.date))}</b> &middot; ${esc(a.rocket)} &middot; ${esc(a.provider)}${a.ok?'':' &middot; <span style="color:#ff5a4e">failed</span>'}`.replace('launch '+i+' of','launch '+n+' of');
   setTimeout(next,RM?60:i<4?1300:700)},fly)})()}
-function nextLaunch(up){const list=(up||[]).filter(x=>Date.now()-Date.parse(x.fetched_at)<=12*3600000);
+function nextLaunch(up){const list=(up||[]).filter(x=>Date.now()-Date.parse(x.fetched_at)<=16*3600000);
  // only launches still in the future: a passed time may have flown or scrubbed, and we can't tell which from here
  const pick=()=>list.find(x=>Date.parse(x.net)>Date.now());let u=pick();if(!u)return null;
  const card=$('#nextL');card.hidden=false;

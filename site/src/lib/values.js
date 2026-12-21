@@ -28,7 +28,7 @@ export function sourceNote(S, M, now = new Date(), globeCount = null) {
   const pop = S.population, G = globeCount;
   const base = pop
     ? `* Payloads CelesTrak lists as active and in Earth orbit${pop.docked ? ` (${fmt(pop.docked)} of them docked to the space station or another spacecraft)` : ''}, from its satellite catalog, checked about twice a day. Probes beyond Earth orbit and spent rocket stages are not counted.${G ? ` The globe draws ${fmt(G)} satellites from the separate CelesTrak list of current orbits, so its count differs.` : ''}`
-    : '* Working satellites in the CelesTrak active list, updated every few hours.';
+    : '* Working satellites in the CelesTrak active list, updated twice a day.';
   const m = M && M.mcdowell;
   if (!m) return { text: base, pct: null, gap: null };
   const catAt = catalogDate(M), ours = catAt ? ` (${niceDate(catAt)})` : '';

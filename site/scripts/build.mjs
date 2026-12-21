@@ -21,7 +21,7 @@ export function hubFeed(d, v, orbitsAt, ageH) {
   const stale = ageH !== null && ageH > 24;
   return {
     version: 2, name: 'Space', url: 'https://space.secondorderdata.com/', updated: new Date().toISOString(),
-    checked_at: d.meta.built_at || null, expect_every_hours: 3,
+    checked_at: d.meta.built_at || null, expect_every_hours: 12,
     stat: d.satellites?.active ? {
       value: v.ACTIVE, label: `${d.satellites.population ? 'CelesTrak-listed active payloads in Earth orbit' : 'working satellites circling Earth'} as of ${v.CATALOG_DATE || v.ORBITS_UPDATED}. ${v.STARLINK_PHRASE}`,
       as_of: String(orbitsAt).slice(0, 10), period_end: String(orbitsAt).slice(0, 10), period_label: v.CATALOG_DATE || v.ORBITS_UPDATED,

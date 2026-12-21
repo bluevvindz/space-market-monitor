@@ -11,8 +11,8 @@ gcat:            # Jonathan McDowell's General Catalog of Artificial Space Objec
 celestrak:       # CelesTrak SATCAT + GP element sets for active satellites
   enabled: true
   cadence_hours: 2.5         # GP element sets: CelesTrak's policy, at most once per 2-hour update
-  satcat_cadence_hours: 12   # SATCAT is hand-maintained (changes ~1-2x a day): checked at most this often, downloaded only if changed
-  stale_after_hours: 24
+  satcat_cadence_hours: 10   # SATCAT is hand-maintained (changes ~1-2x a day): checked on each twice-daily run, downloaded only if changed
+  stale_after_hours: 36      # runs are 12h apart; one missed run is not yet an alert
   critical: true
 
 issnow:          # independent live ISS position, to check our orbit math every run
@@ -24,7 +24,7 @@ issnow:          # independent live ISS position, to check our orbit math every 
 ll2:             # Launch Library 2 (The Space Devs): upcoming launches for the countdown
   enabled: true
   cadence_hours: 2.5         # free tier allows 15 calls an hour; we make one per run
-  stale_after_hours: 24
+  stale_after_hours: 36      # runs are 12h apart; one missed run is not yet an alert
   critical: false
 
 mcdowell:        # Jonathan McDowell's independent active-satellite count: cross-check on the CelesTrak headline
