@@ -1,11 +1,11 @@
 # Space site (space.secondorderdata.com)
 
 Every orbital launch since 1957, and the satellites overhead right now. Runs and updates itself:
-a GitHub Actions pipeline refreshes the data every 3 hours, checks it, and rebuilds the site.
+a GitHub Actions pipeline refreshes the data twice a day, checks it, and rebuilds the site.
 
 - `orbit/`: ingest (GCAT, CelesTrak, a live ISS fix), compute, publish gate (`orbit/checks.py`), export to the `data` branch.
 - `site/`: static page; `site/src/lib/claims.js` guards every data-dependent sentence.
-- `.github/workflows/`: `pipeline.yml` (every 3h via `heartbeat.yml`), `site.yml` (build + Pages), `ci.yml`.
+- `.github/workflows/`: `pipeline.yml` (twice a day, started by `heartbeat.yml`), `site.yml` (build + Pages), `ci.yml`.
 
 Data: launches from GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. Satellites and orbits from
 CelesTrak (celestrak.org), fetched at most once per 2-hour update as its usage policy asks; raw CelesTrak
