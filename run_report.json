@@ -1,0 +1,109 @@
+{
+  "run_at": "2026-12-25T23:14:23+00:00",
+  "published": true,
+  "ingest": {
+    "gcat": {
+      "status": "ok",
+      "rows": 109206,
+      "detail": {
+        "gcat_launchlog": 32553,
+        "gcat_orgs": 4155,
+        "gcat_sites": 715,
+        "gcat_satcat": 69999,
+        "gcat_satcat_ext": 1784,
+        "gcat_updated": "2026 Dec 24 2353:28",
+        "file_updated": {
+          "gcat_launchlog": "2026 Dec 24 2353:28",
+          "gcat_orgs": "2026 Dec 24 2353:48",
+          "gcat_sites": "2026 Dec 24 2353:48",
+          "gcat_satcat": "2026 Dec 24 2354:52",
+          "gcat_satcat_ext": "2026 Dec 24 2354:56"
+        }
+      }
+    },
+    "celestrak": {
+      "status": "ok",
+      "rows": 17002,
+      "detail": {
+        "satcat": "not_due",
+        "last_modified": "Fri, 25 Dec 2026 09:52:49 GMT",
+        "fetched_at": "2026-12-25T17:25:01+00:00",
+        "gp": 17002,
+        "newest_epoch": "2026-12-26"
+      }
+    },
+    "issnow": {
+      "status": "ok",
+      "rows": 1,
+      "detail": {
+        "timestamp": 1798240467,
+        "latitude": 33.185317196911,
+        "longitude": 18.761387423781,
+        "altitude_km": 421.33115539288
+      }
+    },
+    "ll2": {
+      "status": "ok",
+      "rows": 10,
+      "detail": {
+        "next": "Long March 4B | Unknown Payload",
+        "net": "2026-12-26T11:40:00Z"
+      }
+    },
+    "mcdowell": {
+      "status": "ok",
+      "rows": 1,
+      "detail": {
+        "as_of": "2026-12-23",
+        "active": 17472,
+        "starlink": 11146,
+        "fetched_at": "2026-12-25T23:14:27+00:00"
+      }
+    },
+    "nasa": {
+      "status": "not_due",
+      "hours_since_success": 351.7
+    }
+  },
+  "load": {
+    "gcat_launchlog": 32553,
+    "gcat_orgs": 4155,
+    "gcat_sites": 715,
+    "gcat_satcat": 69999,
+    "gcat_satcat_ext": 1784,
+    "celestrak_satcat": 71758,
+    "celestrak_gp": 17002,
+    "iss_now": 1,
+    "ll2_upcoming": 10,
+    "mcdowell_active": 1,
+    "nasa_textures": 2
+  },
+  "completeness": [],
+  "headline": {
+    "active": 17683,
+    "starlink": 11161,
+    "launches_through": "2026-12-23",
+    "iss": {
+      "at": "2026-12-25T23:14:27+00:00",
+      "ours": [
+        33.02,
+        18.77
+      ],
+      "theirs": [
+        33.19,
+        18.76
+      ],
+      "distance_km": 18.1,
+      "fix_age_hours": 0.0
+    }
+  },
+  "checks": [],
+  "gate": "passed",
+  "export": {
+    "launch_years": 70,
+    "elements": 17002
+  },
+  "stale": [],
+  "status": "ok",
+  "failed_sources": []
+}

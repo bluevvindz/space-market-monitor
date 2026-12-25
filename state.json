@@ -1,0 +1,96 @@
+{
+  "sources": {
+    "celestrak": {
+      "consecutive_failures": 0,
+      "detail": {
+        "fetched_at": "2026-12-25T17:25:01+00:00",
+        "gp": 17002,
+        "last_modified": "Fri, 25 Dec 2026 09:52:49 GMT",
+        "newest_epoch": "2026-12-26",
+        "satcat": "not_due"
+      },
+      "last_attempt_at": "2026-12-25T23:14:25+00:00",
+      "last_data_date": "2026-12-26",
+      "last_error": null,
+      "last_success_at": "2026-12-25T23:14:26+00:00",
+      "rows": 17002,
+      "status": "ok"
+    },
+    "gcat": {
+      "consecutive_failures": 0,
+      "detail": {
+        "file_updated": {
+          "gcat_launchlog": "2026 Dec 24 2353:28",
+          "gcat_orgs": "2026 Dec 24 2353:48",
+          "gcat_satcat": "2026 Dec 24 2354:52",
+          "gcat_satcat_ext": "2026 Dec 24 2354:56",
+          "gcat_sites": "2026 Dec 24 2353:48"
+        },
+        "gcat_launchlog": 32553,
+        "gcat_orgs": 4155,
+        "gcat_satcat": 69999,
+        "gcat_satcat_ext": 1784,
+        "gcat_sites": 715,
+        "gcat_updated": "2026 Dec 24 2353:28"
+      },
+      "last_attempt_at": "2026-12-25T23:14:23+00:00",
+      "last_data_date": "2026 Dec 24 2353:28",
+      "last_error": null,
+      "last_success_at": "2026-12-25T23:14:25+00:00",
+      "rows": 109206,
+      "status": "ok"
+    },
+    "issnow": {
+      "consecutive_failures": 0,
+      "detail": {
+        "altitude_km": 421.33115539288,
+        "latitude": 33.185317196911,
+        "longitude": 18.761387423781,
+        "timestamp": 1798240467
+      },
+      "last_attempt_at": "2026-12-25T23:14:26+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-25T23:14:27+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "ll2": {
+      "consecutive_failures": 0,
+      "detail": {
+        "net": "2026-12-26T11:40:00Z",
+        "next": "Long March 4B | Unknown Payload"
+      },
+      "last_attempt_at": "2026-12-25T23:14:27+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-25T23:14:27+00:00",
+      "rows": 10,
+      "status": "ok"
+    },
+    "mcdowell": {
+      "consecutive_failures": 0,
+      "detail": {
+        "active": 17472,
+        "as_of": "2026-12-23",
+        "fetched_at": "2026-12-25T23:14:27+00:00",
+        "starlink": 11146
+      },
+      "last_attempt_at": "2026-12-25T23:14:27+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-25T23:14:27+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "nasa": {
+      "consecutive_failures": 0,
+      "detail": {
+        "day": "BlueMarble_NextGeneration",
+        "night": "VIIRS_Black_Marble"
+      },
+      "last_attempt_at": "2026-12-11T07:32:21+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-11T07:32:32+00:00",
+      "rows": 2,
+      "status": "ok"
+    }
+  }
+}
