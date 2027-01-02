@@ -1,0 +1,96 @@
+{
+  "sources": {
+    "celestrak": {
+      "consecutive_failures": 0,
+      "detail": {
+        "fetched_at": "2027-01-01T16:56:42+00:00",
+        "gp": 17004,
+        "last_modified": "Thu, 31 Dec 2026 20:00:38 GMT",
+        "newest_epoch": "2027-01-02",
+        "satcat": "not_due"
+      },
+      "last_attempt_at": "2027-01-02T00:15:13+00:00",
+      "last_data_date": "2027-01-02",
+      "last_error": null,
+      "last_success_at": "2027-01-02T00:15:13+00:00",
+      "rows": 17004,
+      "status": "ok"
+    },
+    "gcat": {
+      "consecutive_failures": 0,
+      "detail": {
+        "file_updated": {
+          "gcat_launchlog": "2027 Jan  1 1035:24",
+          "gcat_orgs": "2027 Jan  1 1035:43",
+          "gcat_satcat": "2027 Jan  1 1036:46",
+          "gcat_satcat_ext": "2027 Jan  1 1036:50",
+          "gcat_sites": "2027 Jan  1 1035:43"
+        },
+        "gcat_launchlog": 32607,
+        "gcat_orgs": 4156,
+        "gcat_satcat": 69999,
+        "gcat_satcat_ext": 1850,
+        "gcat_sites": 716,
+        "gcat_updated": "2027 Jan  1 1035:24"
+      },
+      "last_attempt_at": "2027-01-01T16:56:38+00:00",
+      "last_data_date": "2027 Jan  1 1035:24",
+      "last_error": null,
+      "last_success_at": "2027-01-01T16:56:41+00:00",
+      "rows": 109328,
+      "status": "ok"
+    },
+    "issnow": {
+      "consecutive_failures": 0,
+      "detail": {
+        "altitude_km": 417.84695599214,
+        "latitude": 38.861584203759,
+        "longitude": 71.353718357882,
+        "timestamp": 1798848917
+      },
+      "last_attempt_at": "2027-01-02T00:15:13+00:00",
+      "last_error": null,
+      "last_success_at": "2027-01-02T00:15:17+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "ll2": {
+      "consecutive_failures": 0,
+      "detail": {
+        "net": "2027-01-07T23:59:00Z",
+        "next": "Falcon 9 Block 5 | Amazon Leo (LF-05)"
+      },
+      "last_attempt_at": "2027-01-02T00:15:17+00:00",
+      "last_error": null,
+      "last_success_at": "2027-01-02T00:15:17+00:00",
+      "rows": 10,
+      "status": "ok"
+    },
+    "mcdowell": {
+      "consecutive_failures": 0,
+      "detail": {
+        "active": 17456,
+        "as_of": "2027-01-01",
+        "fetched_at": "2027-01-01T16:56:46+00:00",
+        "starlink": 11107
+      },
+      "last_attempt_at": "2027-01-01T16:56:46+00:00",
+      "last_error": null,
+      "last_success_at": "2027-01-01T16:56:46+00:00",
+      "rows": 1,
+      "status": "ok"
+    },
+    "nasa": {
+      "consecutive_failures": 0,
+      "detail": {
+        "day": "BlueMarble_NextGeneration",
+        "night": "VIIRS_Black_Marble"
+      },
+      "last_attempt_at": "2026-12-11T07:32:21+00:00",
+      "last_error": null,
+      "last_success_at": "2026-12-11T07:32:32+00:00",
+      "rows": 2,
+      "status": "ok"
+    }
+  }
+}

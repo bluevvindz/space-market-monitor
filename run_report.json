@@ -1,0 +1,88 @@
+{
+  "run_at": "2027-01-02T00:15:13+00:00",
+  "published": true,
+  "ingest": {
+    "gcat": {
+      "status": "not_due",
+      "hours_since_success": 7.31
+    },
+    "celestrak": {
+      "status": "ok",
+      "rows": 17004,
+      "detail": {
+        "satcat": "not_due",
+        "last_modified": "Thu, 31 Dec 2026 20:00:38 GMT",
+        "fetched_at": "2027-01-01T16:56:42+00:00",
+        "gp": 17004,
+        "newest_epoch": "2027-01-02"
+      }
+    },
+    "issnow": {
+      "status": "ok",
+      "rows": 1,
+      "detail": {
+        "timestamp": 1798848917,
+        "latitude": 38.861584203759,
+        "longitude": 71.353718357882,
+        "altitude_km": 417.84695599214
+      }
+    },
+    "ll2": {
+      "status": "ok",
+      "rows": 10,
+      "detail": {
+        "next": "Falcon 9 Block 5 | Amazon Leo (LF-05)",
+        "net": "2027-01-07T23:59:00Z"
+      }
+    },
+    "mcdowell": {
+      "status": "not_due",
+      "hours_since_success": 7.31
+    },
+    "nasa": {
+      "status": "not_due",
+      "hours_since_success": 520.71
+    }
+  },
+  "load": {
+    "gcat_launchlog": 32607,
+    "gcat_orgs": 4156,
+    "gcat_sites": 716,
+    "gcat_satcat": 69999,
+    "gcat_satcat_ext": 1850,
+    "celestrak_satcat": 71849,
+    "celestrak_gp": 17004,
+    "iss_now": 1,
+    "ll2_upcoming": 10,
+    "mcdowell_active": 1,
+    "nasa_textures": 2
+  },
+  "completeness": [],
+  "headline": {
+    "active": 17719,
+    "starlink": 11151,
+    "launches_through": "2026-12-28",
+    "iss": {
+      "at": "2027-01-02T00:15:17+00:00",
+      "ours": [
+        38.69,
+        71.35
+      ],
+      "theirs": [
+        38.86,
+        71.35
+      ],
+      "distance_km": 19.4,
+      "fix_age_hours": 0.0
+    }
+  },
+  "checks": [],
+  "gate": "passed",
+  "export": {
+    "launch_years": 70,
+    "elements": 17004
+  },
+  "stale": [],
+  "status": "ok",
+  "failed_sources": []
+}
